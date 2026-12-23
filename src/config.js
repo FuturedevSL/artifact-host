@@ -20,6 +20,7 @@ export function readConfig(env) {
     token: secret("MCP_TOKEN", 32),
     timeZone: env.TIME_ZONE || "Europe/Madrid",
     retentionDays: number(env.RETENTION_DAYS, 90),
+    pageHours: number(env.PAGE_HOURS, 48),
     parallel: number(env.AI_PARALLEL, 2),
     gradesPerDay: number(env.AI_MAX_PER_DAY, 1500),
     ai: {
