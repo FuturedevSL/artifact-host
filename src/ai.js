@@ -43,8 +43,10 @@ export class Ai {
       await new Promise((ok) => setTimeout(ok, this.retryMs));
       return once(extra);
     };
-    let reply = await send(this.extra);
-    if ((reply.status === 400 || reply.status === 422) && Object.keys(this.extra).length) {
+    // A copy: another correction may find out first that the server rejects them.
+    const { extra } = this;
+    let reply = await send(extra);
+    if ((reply.status === 400 || reply.status === 422) && Object.keys(extra).length) {
       // Some servers reject options they don't know.
       await reply.body?.cancel();
       reply = await send({});

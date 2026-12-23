@@ -83,14 +83,14 @@ function va(n) {
   $('lienzo').hidden = true; $('salida').hidden = false; $('salida').textContent = 'Aquí sale lo que hace tu programa.';
   $('lienzo2').hidden = true; $('salida2').hidden = false; $('salida2').textContent = 'Cargando…';
   $('entradas').value = (nv.entradas || []).join('\n'); cajaInput(); pasos();
-  n in e.nota ? ensena(e.nota[n], e.frase[n]) : $('nota').hidden = true;
+  n in e.nota ? pinta1(e.nota[n], e.frase[n], e.fallos?.[n] || []) : $('nota').hidden = true;
   const este = nv; py('ejecutar', nv.solucion, JSON.stringify(nv.entradas || [])).then(r => { if (este === nv) { nv.esperado = r; muestra(r, $('lienzo2'), $('salida2')); } }, () => {});
 }
 function pasos() {
   $('pasos').replaceChildren(...C.niveles.map((n, k) => {
     const b = document.createElement('button'); b.textContent = k + 1; const ok = (e.nota[k] ?? 0) > 5, si = abierto(k);
-    b.className = ok ? 'ok' : si ? '' : 'cerrado'; if (k === i) b.setAttribute('aria-current', 'step');
-    b.setAttribute('aria-label', `Nivel ${k + 1}${ok ? ', aprobado' : si ? '' : ', cerrado'}`);
+    b.className = !si ? 'cerrado' : color(e.nota[k]); if (k === i) b.setAttribute('aria-current', 'step');
+    b.setAttribute('aria-label', `Nivel ${k + 1}${e.nota[k] >= 9 ? ', perfecto' : ok ? ', aprobado, falta algo' : si ? '' : ', cerrado'}`);
     b.onclick = ev => { if (!abierto(k)) { if (ev.detail < 3) return; e.llave.push(k); } tiempo(); va(k); };   // llave del profe: tres clics
     return b;
   }));
@@ -103,8 +103,10 @@ const entradas = () => $('entradas').value ? $('entradas').value.split('\n') : [
 cm.on('change', () => { if (!C) return; e.codigo[i] = cm.getValue(); guarda(); cajaInput(); limpia(); });
 let mala = null; const limpia = () => { if (mala !== null) cm.removeLineClass(mala, 'background', 'malo'); mala = null; };
 const senala = err => { limpia(); if (err?.linea) { mala = err.linea - 1; cm.addLineClass(mala, 'background', 'malo'); } };
+/* Verde: perfecto. Amarillo: pasa, pero falta algo. Rojo: todavía no. Siempre con icono y texto, no solo color. */
+const color = n => n == null ? '' : n >= 9 ? 'perfecta' : n > 5 ? 'casi' : 'mal';
 function ensena(nota, frase) {
-  const n = $('nota'); n.hidden = false; n.className = nota > 5 ? 'bien' : '';
+  const n = $('nota'); n.hidden = false; n.className = color(nota);
   n.children[0].textContent = nota == null ? '' : `${coma(nota)} / 10`; n.children[1].textContent = frase;
 }
 
@@ -118,7 +120,8 @@ $('parar').onclick = para;
 function ocupa(v, t) { ocupado = v; $('ejecutar').disabled = $('corregir').disabled = v; $('parar').hidden = !v; if (t) $('estado').textContent = t; else if ($('estado').textContent.endsWith('…')) $('estado').textContent = ''; }
 
 /* ---------- corregir: decide la IA del servidor. Aquí solo llegan la nota y qué tareas pasan. ---------- */
-const FRASES = { todo: '¡Muy bien! Hace todo lo que se pide.', casi: 'Funciona, pero se puede mejorar. Compáralo con cómo debe quedar.', falta: 'Mira lo que está marcado en «Tiene que cumplir» y prueba con una pista.' };
+const FRASES = { todo: '¡Perfecto! Hace todo lo que se pide.', casi: 'Pasas de nivel, pero se puede mejorar. Compáralo con cómo debe quedar.', mal: 'Arregla lo que está en rojo en «Tiene que cumplir». Prueba con una pista.' };
+const fraseDe = (nota, n) => nota >= 9 ? FRASES.todo : !(nota > 5) ? FRASES.mal : n ? `Pasas de nivel. Para que sea perfecto te falta${n > 1 ? 'n ' + n + ' cosas' : ' una cosa'}, en amarillo.` : FRASES.casi;
 const AVISOS = { limite: 'Hoy ya no quedan correcciones. Avisa a tu profe.', espera: 'Vas muy rápido. Espera unos segundos y prueba otra vez.', ocupado: 'Hay muchas correcciones a la vez. Espera un poco y prueba otra vez.', niveles: 'Los niveles han cambiado. Recarga la página.', ia: 'No se ha podido corregir. Prueba otra vez en un momento.' };
 const resume = r => JSON.stringify({ escribe: r.salida.slice(0, 1200), dibuja: r.ops.slice(0, 40).map(o => o.t === 'f' ? { t: 'f', c: o.c } : o), cosas_dibujadas: r.ops.length }).slice(0, 6000);
 async function manda(n, datos) {
@@ -147,14 +150,17 @@ $('corregir').onclick = async () => {
     }
     uso.n++; uso.ultima = Date.now(); guarda();
     const v = await manda(n, { programa: cod, produce: resume(r), comprobaciones: r.tareas.map(t => ({ ok: t.ok, detalle: t.detalle || '' })) });
-    const fallos = este.tareas.map(t => t.texto).filter((_, k) => !v.tareas[k]), frase = fallos.length ? FRASES.falta : v.nota >= 9 ? FRASES.todo : FRASES.casi;
+    const fallos = este.tareas.map(t => t.texto).filter((_, k) => !v.tareas[k]), frase = fraseDe(v.nota, fallos.length);
     (e.visto[n] ||= {})[cod] = [v.nota, frase, fallos];
-    if (!(e.nota[n] > v.nota)) { e.nota[n] = v.nota; e.frase[n] = frase; }
-    guarda(); if (este === nv) pinta1(v.nota, frase, fallos);
+    if (!(e.nota[n] > v.nota)) { e.nota[n] = v.nota; e.frase[n] = frase; (e.fallos ||= {})[n] = fallos; }
+    guarda(); if (este === nv) { pinta1(v.nota, frase, fallos); $('tareas').querySelector('.casi,.mal')?.scrollIntoView({ block: 'center' }); }
   } catch (x) { ensena(null, x === 'parado' ? 'Tu programa tarda demasiado. ¿Hay un bucle que no termina?' : AVISOS[x?.code] || AVISOS.ia); }
   finally { $('corregir').textContent = 'Corregir'; ocupa(false); }
 };
-function pinta1(nota, frase, fallos) { ensena(nota, frase); [...$('tareas').children].forEach((li, k) => li.classList.toggle('falta', fallos.includes(nv.tareas[k].texto))); pasos(); }
+function pinta1(nota, frase, fallos) {
+  ensena(nota, frase); pasos();
+  [...$('tareas').children].forEach((li, k) => { const falta = fallos.includes(nv.tareas[k].texto); li.className = falta ? (nota > 5 ? 'casi' : 'mal') : 'hecha'; li.textContent = (falta ? 'Te falta: ' : '') + nv.tareas[k].texto; });
+}
 $('siguiente').onclick = () => { tiempo(); va(i + 1); document.querySelector('.desliza').scrollTop = 0; };
 
 /* ---------- arranque ---------- */

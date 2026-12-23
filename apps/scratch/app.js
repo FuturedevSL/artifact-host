@@ -114,12 +114,15 @@ $('grande').onclick = $('otra').onclick = () => arranca(true);
 /* ---------- niveles ---------- */
 const abierto = i => i === 0 || aprueba(e.notas[i - 1] ?? 0) || e.libre?.[i];
 const SI = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#2f9e54"/><path d="M7 13.500l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const NO = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#e8772e"/><path d="M8 13h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+const CASI = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#ffc21a"/><path d="M13 6.500v8M13 19.200v.1" stroke="#3d2c00" stroke-width="3.200" stroke-linecap="round"/></svg>';
+const NO = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#d1343f"/><path d="M8.500 8.500l9 9m0-9l-9 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+/* Verde: perfecto. Amarillo: pasa, pero falta algo. Rojo: todavía no. Siempre con icono y texto, no solo color. */
+const color = n => n >= 9 ? 'perfecta' : aprueba(n) ? 'casi' : 'mal';
 const NADA = '<svg viewBox="0 0 26 26"><rect x="2" y="2" width="22" height="22" rx="6" fill="#eceef5" stroke="#c9cddd" stroke-width="2"/></svg>';
 const CANDADO = '<svg width="20" viewBox="0 0 20 22"><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="2" y="10" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 let toques = [];
 function pasos() {
-  $('pasos').innerHTML = DATOS.niveles.map((n, i) => `<button type="button" class="${abierto(i) ? '' : 'cerrado'} ${aprueba(e.notas[i] ?? 0) ? 'ok' : ''}" ${i === e.nivel ? 'aria-current="step"' : ''} aria-label="Nivel ${i + 1}${abierto(i) ? '' : ', cerrado'}">${abierto(i) ? i + 1 : CANDADO}</button>`).join('');
+  $('pasos').innerHTML = DATOS.niveles.map((n, i) => `<button type="button" class="${abierto(i) ? '' : 'cerrado'} ${i in e.notas ? color(e.notas[i]) : ''}" ${i === e.nivel ? 'aria-current="step"' : ''} aria-label="Nivel ${i + 1}${!abierto(i) ? ', cerrado' : e.notas[i] >= 9 ? ', perfecto' : aprueba(e.notas[i] ?? 0) ? ', aprobado, falta algo' : ''}">${abierto(i) ? i + 1 : CANDADO}</button>`).join('');
   [...$('pasos').children].forEach((b, i) => b.onclick = () => {
     if (abierto(i)) return i !== e.nivel && abre(i);
     // Llave del profe: tres clics seguidos en el candado abren el nivel.
@@ -127,9 +130,9 @@ function pasos() {
     if (toques.length >= 3) { toques = []; (e.libre = e.libre || {})[i] = true; abre(i); }
   });
 }
-function tareas(r) {
+function tareas(r, nota) {
   const abiertas = [...$('tareas').querySelectorAll('details')].map(d => d.open);
-  $('tareas').innerHTML = nv.tareas.map((t, i) => `<details ${r ? (r[i].ok ? '' : 'open') : abiertas[i] ? 'open' : ''}><summary>${!r ? NADA : r[i].ok ? SI : NO}<span>${esc(t.texto)}</span></summary><p>${esc(t.pista)}</p></details>`).join('');
+  $('tareas').innerHTML = nv.tareas.map((t, i) => `<details ${r && !r[i].ok ? `class="${color(nota) === 'mal' ? 'mal' : 'casi'}"` : ''} ${r ? (r[i].ok ? '' : 'open') : abiertas[i] ? 'open' : ''}><summary>${!r ? NADA : r[i].ok ? SI : color(nota) === 'mal' ? NO : CASI}<span>${r && !r[i].ok ? '<b>Te falta</b> ' : ''}${esc(t.texto)}</span></summary><p>${esc(t.pista)}</p></details>`).join('');
 }
 let vuelta = 0;
 function tocado() { vuelta++; $('nota').hidden = true; $('siguiente').hidden = true; $('corregir').disabled = !listo; $('corregir').className = ''; $('corregir').textContent = 'Corregir'; tareas(); }
@@ -149,7 +152,7 @@ const sinTocar = () => !Object.keys(ahora.sueltos).length && orden(ahora.program
 /* ---------- corregir: solo la IA, en el servidor. Compara con la solución esperada y acepta otras vías que hagan lo mismo. ---------- */
 function ensena(nota, frase) {
   const ok = aprueba(nota), i = e.nivel;
-  $('nota').hidden = false; $('nota').className = ok ? 'bien' : ''; $('palabra').textContent = palabra(nota); $('frase').textContent = frase;
+  $('nota').hidden = false; $('nota').className = color(nota); $('palabra').textContent = palabra(nota); $('frase').textContent = frase;
   if (nota > (e.notas[i] ?? -1)) e.notas[i] = nota;
   const ultimo = i === DATOS.niveles.length - 1;
   $('siguiente').hidden = !ok; $('siguiente').textContent = ultimo ? '¡Terminado!' : 'Siguiente nivel'; $('siguiente').disabled = ultimo;
@@ -164,21 +167,21 @@ const limpia = (op, t) => {
   if (!escrito.includes(t)) escrito.push(t); return 'texto ' + (escrito.indexOf(t) + 1);
 };
 /* El servidor hace la pregunta a la IA, guarda la clave y anota el envío. Aquí solo llegan la nota y qué tareas pasan. */
-const FRASES = { todo: '¡Funciona como el ejemplo!', falta: 'Mira la pista de lo que tiene la señal naranja.', casi: 'Funciona, pero se puede mejorar. Compáralo con el ejemplo.' };
+const FRASES = { todo: '¡Funciona como el ejemplo!', casi: 'Pasas de nivel, pero se puede mejorar. Compáralo con el ejemplo.', mal: 'Arregla lo que está en rojo. Tienes la pista debajo.' };
+const frase = v => { const n = v.tareas.filter(t => !t).length; return v.nota >= 9 ? FRASES.todo : !aprueba(v.nota) ? FRASES.mal : n ? `Pasas de nivel. Para que sea perfecto te falta${n > 1 ? 'n ' + n + ' cosas' : ' una cosa'}, en amarillo.` : FRASES.casi; };
 async function pide(clave) {
   escrito = []; const n = e.nivel; uso.n++; uso.ultima = Date.now(); e.pedidas[n] = (e.pedidas[n] || 0) + 1; e.envios = e.envios || {}; e.envios[n] = (e.envios[n] || 0) + 1;
   e.puesto = e.puesto || [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join(''); guarda();
   const r = await fetch('/p/' + DATOS.id + '/api/corrige', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ n: n + 1, programa: enPalabras(ahora.programas, limpia).slice(0, 5000), sueltos: Object.keys(ahora.sueltos).length ? enPalabras(ahora.sueltos, limpia).slice(0, 1000) : '', puesto: e.puesto, intento: e.envios[n], seg: Math.round((Date.now() - desde) / 1000) }) });
   const v = await r.json(); if (v.error) throw { code: v.error };
-  const todo = v.tareas.every(Boolean);
-  return (e.vistas[clave] = { nota: v.nota, tareas: v.tareas, frase: !todo ? FRASES.falta : v.nota >= 9 ? FRASES.todo : FRASES.casi });
+  return (e.vistas[clave] = { nota: v.nota, tareas: v.tareas, frase: frase(v) });
 }
 let desde = Date.now();
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 $('corregir').onclick = async () => {
   guardaTodo(); const n0 = e.nivel, clave = n0 + JSON.stringify(ahora), v0 = vuelta, sigue = () => vuelta === v0 && e.nivel === n0;
   if (sinTocar()) return avisa('Aún no has empezado', 'Pon tus bloques y pulsa «Corregir».');
-  const acaba = c => { tareas(c.tareas.map(ok => ({ ok }))); ensena(c.nota, c.frase); $('corregir').textContent = 'Corregir de nuevo'; if (c.nota < 9) document.querySelectorAll('#capa h2')[1].scrollIntoView({ block: 'start' }); };
+  const acaba = c => { tareas(c.tareas.map(ok => ({ ok })), c.nota); ensena(c.nota, c.frase); $('corregir').textContent = 'Corregir de nuevo'; if (c.nota < 9) document.querySelectorAll('#capa h2')[1].scrollIntoView({ block: 'start' }); };
   if (e.vistas[clave]) return acaba(e.vistas[clave]); // el mismo programa no se manda dos veces
   $('nota').hidden = true; $('siguiente').hidden = true; $('corregir').disabled = true; $('corregir').textContent = 'Corrigiendo…';
   try {

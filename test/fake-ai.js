@@ -2,7 +2,7 @@
 import http from "node:http";
 
 export async function startFakeAi({ delayMs = 30 } = {}) {
-  const seen = { prompts: [], active: 0, most: 0 };
+  const seen = { prompts: [], active: 0, most: 0, rejected: 0 };
   let failOnce = 0;
   const server = http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer ai-key") return res.writeHead(401).end();
@@ -10,7 +10,11 @@ export async function startFakeAi({ delayMs = 30 } = {}) {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const body = JSON.parse(raw);
-    if (body.chat_template_kwargs) return res.writeHead(400).end();
+    if (body.chat_template_kwargs) {
+      // The second one hears later, when the first has already been graded.
+      await new Promise((ok) => setTimeout(ok, 200 * seen.rejected++));
+      return res.writeHead(400).end();
+    }
     const prompt = body.messages[0].content;
     seen.prompts.push(prompt);
     seen.most = Math.max(seen.most, ++seen.active);

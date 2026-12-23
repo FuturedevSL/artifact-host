@@ -62,10 +62,10 @@ export function createMcpHandler({ config, store, ai, queue, today }) {
   async function runTest(cases, app, model) {
     for (const c of cases) {
       const started = Date.now();
-      const row = { nivel: c.level.titulo, caso: c.name, debe_pasar: c.pass };
+      const row = { nivel: c.level.titulo, caso: c.name, esta_bien: c.pass };
       try {
-        const verdict = app.finish(await ai.grade(app.prompt(c.level, c.sent), c.level.tareas.length, { model, doubt: (v) => app.doubt(v, c.level, c.sent) }), c.level);
-        Object.assign(row, { nota: verdict.nota, tareas: verdict.tareas, acierta: verdict.nota > 5 === c.pass });
+        const verdict = app.finish(await ai.grade(app.prompt(c.level, c.sent), c.level.tareas.length, { model, doubt: (v) => app.doubt(v, c.level, c.sent) }));
+        Object.assign(row, { nota: verdict.nota, tareas: verdict.tareas, acierta: c.pass ? verdict.nota > 5 && verdict.tareas.every(Boolean) : verdict.nota <= 5 || !verdict.tareas.every(Boolean) });
       } catch (err) {
         Object.assign(row, { error: err.message, acierta: false });
       }
@@ -168,7 +168,7 @@ export function createMcpHandler({ config, store, ai, queue, today }) {
       ids: z.array(z.number().int().positive()).min(1).max(1000),
     }, async ({ ids }) => ({ deleted: store.deleteSubmissions(ids), waiting: store.submissions.length }));
 
-    tool("test_grader", { destructiveHint: false }, "Measures whether an AI model grades well: sends it right and wrong programs and counts how many it gets right and how long it takes. It takes minutes. Call it once to start and then with action result.", {
+    tool("test_grader", { destructiveHint: false }, "Measures whether an AI model grades well: sends it right and wrong programs and counts how many it gets right and how long it takes. A right program must pass with every task done; in a wrong one the mistake must be pointed out (a failed task or a grade of 5 or less), even if it passes. It takes minutes. Call it once to start and then with action result.", {
       action: z.enum(["start", "result", "models"]).describe("models: names the AI server offers"),
       app: z.enum(Object.keys(APPS)).default("scratch"),
       model: z.string().max(200).optional().describe("Default: the one in use"),
