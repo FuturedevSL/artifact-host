@@ -199,7 +199,7 @@ def ver():
 ver()
 ` },
       { texto: 'Un menú que se repite', explica: 'El programa pregunta qué quieres hacer hasta que eliges salir.', pista: 'while True se repite siempre; break lo corta.', comprueba: 'El 1 enseña la lista y el 3 acaba.',
-        programa: `class Producto:
+        entradas: ['1', '3'], programa: `class Producto:
     def __init__(self, nombre, precio, cantidad):
         self.nombre = nombre
         self.precio = precio
@@ -223,7 +223,7 @@ while True:
         break
 ` },
       { texto: 'Vender', explica: 'Al vender, baja la cantidad y se cobra. Si no hay bastantes, se cobra 0.', pista: 'Lo que llega de input es texto: usa int().', comprueba: 'Vende 2 martillos y mira la lista: queda 1.',
-        programa: `class Producto:
+        entradas: ['2', 'martillo', '2', '1', '3'], programa: `class Producto:
     def __init__(self, nombre, precio, cantidad):
         self.nombre = nombre
         self.precio = precio
@@ -259,7 +259,7 @@ while True:
         break
 ` },
       { texto: 'La caja', explica: 'Una variable guarda todo lo que se ha cobrado.', pista: 'caja = 0 va antes del while, o empezaría de cero cada vez.', comprueba: 'Haz dos ventas: la caja suma las dos.',
-        programa: `class Producto:
+        entradas: ['2', 'martillo', '2', '2', 'tornillo', '10', '3'], programa: `class Producto:
     def __init__(self, nombre, precio, cantidad):
         self.nombre = nombre
         self.precio = precio

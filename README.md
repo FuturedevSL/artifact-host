@@ -45,6 +45,8 @@ The last level can be the project of the class, with a star instead of a number 
 - In Python the program stays alive: `input()` asks on the page, and `turtle` has timers, keys and clicks. There is no `numpy` or other libraries.
 - `/p/<id>/proyector` shows the steps one by one on a big screen, with what is new highlighted and the program running. Arrows or a presenter remote move it.
 
+`npm run check -- <niveles.js> <folder>` tries every step of a star level on a local host and leaves screenshots of the student's page and the projector (needs Playwright). In Python, `entradas` in a step are the answers for `input()`.
+
 ## Safety
 
 - The AI key stays in the server. The model may have no content filter, so students see only the grade, which tasks fail and fixed sentences; its text is discarded.
