@@ -42,6 +42,7 @@ It installs Node 22 if needed, creates the `artifact-host` service and writes `/
 - A submission has the program, the grade, times and a random code of the computer. No names, no accounts, no IP addresses. In Scratch, what a student types by hand is replaced before leaving the computer; in Python the program is stored as written.
 - Pages can't load anything from other sites or send anything to them.
 - Whoever has a page's link can open it. Whoever has the MCP token can do everything.
+- If the AI answers with an error or takes more than 30 s, the student can try again or skip the level. A skipped level has no grade: it is stored with `sin_corregir`. Waiting in the queue is not a failure, and a level can't be skipped while the AI works.
 - Limits: 2 corrections at once, 1500 a day, 80 a day per computer. Submissions nobody collects are deleted after 90 days.
 
 ## Development

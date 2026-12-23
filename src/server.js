@@ -127,6 +127,18 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     devices.set(device, { ...seen, count: seen.count + 1, last: mustWait ? now : seen.last });
   }
 
+  // Programs the AI could not grade: only those levels can be skipped.
+  const ungraded = new Map();
+  const ungradedKey = (page, body) => `${page.id} ${body.puesto} ${body.n}`;
+  function skip(page, body) {
+    const key = ungradedKey(page, body ?? {});
+    const submission = ungraded.get(key);
+    if (!submission) throw "corrige";
+    store.addSubmission(submission);
+    ungraded.delete(key);
+    return { ok: true };
+  }
+
   async function grade(page, body) {
     const app = APPS[page.app];
     const level = page.levels?.niveles[body?.n - 1];
@@ -140,9 +152,19 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
       store.addSubmission({ ...common, nota: null, ok: false, fallos: [], modelo: "ninguno", ...own });
       return { ok: true };
     }
-    if (!ai.configured) throw "ia";
     const key = digest(JSON.stringify([page.id, body.n, level, app.cacheKey(sent)])).toString("hex");
-    const verdict = app.finish(await queue.run(key, () => ai.grade(app.prompt(level, sent), level.tareas.length, { doubt: (v) => app.doubt(v, level, sent) })));
+    let verdict;
+    try {
+      if (!ai.configured) throw "ia";
+      verdict = app.finish(await queue.run(key, () => ai.grade(app.prompt(level, sent), level.tareas.length, { doubt: (v) => app.doubt(v, level, sent) })));
+    } catch (err) {
+      if (typeof err === "string" && err !== "ia") throw err;
+      if (ungraded.size >= 1000) ungraded.delete(ungraded.keys().next().value);
+      ungraded.set(ungradedKey(page, body), { ...common, nota: null, ok: null, sin_corregir: true, fallos: [], modelo: "ninguno", ...own });
+      devices.get(body.puesto).last = 0;
+      throw err;
+    }
+    ungraded.delete(ungradedKey(page, body));
     store.addSubmission({
       ...common, nota: verdict.nota, ok: verdict.nota > 5, fallos: level.tareas.filter((_t, i) => !verdict.tareas[i]).map((t) => t.texto), modelo: ai.model,
       ...own, tardo: Math.round((Date.now() - started) / 100) / 10,
@@ -169,7 +191,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     let result;
     try {
       const body = await readBody(req, 60_000);
-      result = action === "corrige" ? await grade(page, body) : submit(page, body);
+      result = action === "corrige" ? await grade(page, body) : action === "salta" ? skip(page, body) : submit(page, body);
     } catch (err) {
       if (typeof err !== "string") console.error(new Date().toISOString(), "request failed:", err.message);
       result = { error: typeof err === "string" ? err : "ia" };
@@ -205,7 +227,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     if (pathname.startsWith("/upload/") && req.method === "PUT") return upload(req, res, url);
     const [, id, slash, rest] = /^\/p\/([^/]+)(\/(.*))?$/s.exec(pathname) || [];
     const page = id && PAGE_ID.test(id) ? store.page(id) : undefined;
-    const action = /^api\/(corrige|envia)$/.exec(rest || "")?.[1];
+    const action = /^api\/(corrige|envia|salta)$/.exec(rest || "")?.[1];
     if (page && action && req.method === "POST") return answer(req, res, page, action);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, TYPES.txt, "", { allow: "GET, HEAD" });
     if (page) return servePage(req, res, page, slash ? rest : null);

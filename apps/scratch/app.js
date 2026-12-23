@@ -112,7 +112,7 @@ addEventListener('pointerup', () => { if (escena) escena.raton.abajo = false; })
 $('grande').onclick = $('otra').onclick = () => arranca(true);
 
 /* ---------- niveles ---------- */
-const abierto = i => i === 0 || aprueba(e.notas[i - 1] ?? 0) || e.libre?.[i];
+const abierto = i => i === 0 || aprueba(e.notas[i - 1] ?? 0) || e.libre?.[i] || e.saltados?.[i - 1];
 const SI = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#2f9e54"/><path d="M7 13.500l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CASI = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#ffc21a"/><path d="M13 6.500v8M13 19.200v.1" stroke="#3d2c00" stroke-width="3.200" stroke-linecap="round"/></svg>';
 const NO = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#d1343f"/><path d="M8.500 8.500l9 9m0-9l-9 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -122,7 +122,7 @@ const NADA = '<svg viewBox="0 0 26 26"><rect x="2" y="2" width="22" height="22" 
 const CANDADO = '<svg width="20" viewBox="0 0 20 22"><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="2" y="10" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 let toques = [];
 function pasos() {
-  $('pasos').innerHTML = DATOS.niveles.map((n, i) => `<button type="button" class="${abierto(i) ? '' : 'cerrado'} ${i in e.notas ? color(e.notas[i]) : ''}" ${i === e.nivel ? 'aria-current="step"' : ''} aria-label="Nivel ${i + 1}${!abierto(i) ? ', cerrado' : e.notas[i] >= 9 ? ', perfecto' : aprueba(e.notas[i] ?? 0) ? ', aprobado, falta algo' : ''}">${abierto(i) ? i + 1 : CANDADO}</button>`).join('');
+  $('pasos').innerHTML = DATOS.niveles.map((n, i) => `<button type="button" class="${abierto(i) ? '' : 'cerrado'} ${i in e.notas ? color(e.notas[i]) : e.saltados?.[i] ? 'saltado' : ''}" ${i === e.nivel ? 'aria-current="step"' : ''} aria-label="Nivel ${i + 1}${!abierto(i) ? ', cerrado' : e.notas[i] >= 9 ? ', perfecto' : aprueba(e.notas[i] ?? 0) ? ', aprobado, falta algo' : e.saltados?.[i] ? ', saltado, sin nota' : ''}">${abierto(i) ? i + 1 : CANDADO}</button>`).join('');
   [...$('pasos').children].forEach((b, i) => b.onclick = () => {
     if (abierto(i)) return i !== e.nivel && abre(i);
     // Llave del profe: tres clics seguidos en el candado abren el nivel.
@@ -135,7 +135,7 @@ function tareas(r, nota) {
   $('tareas').innerHTML = nv.tareas.map((t, i) => `<details ${r && !r[i].ok ? `class="${color(nota) === 'mal' ? 'mal' : 'casi'}"` : ''} ${r ? (r[i].ok ? '' : 'open') : abiertas[i] ? 'open' : ''}><summary>${!r ? NADA : r[i].ok ? SI : color(nota) === 'mal' ? NO : CASI}<span>${r && !r[i].ok ? '<b>Te falta</b> ' : ''}${esc(t.texto)}</span></summary><p>${esc(t.pista)}</p></details>`).join('');
 }
 let vuelta = 0;
-function tocado() { vuelta++; $('nota').hidden = true; $('siguiente').hidden = true; $('corregir').disabled = !listo; $('corregir').className = ''; $('corregir').textContent = 'Corregir'; tareas(); }
+function tocado() { vuelta++; $('nota').hidden = true; $('siguiente').hidden = $('saltar').hidden = true; $('corregir').disabled = !listo; $('corregir').className = ''; $('corregir').textContent = 'Corregir'; tareas(); }
 function ficha(i) {
   e.nivel = i; nv = DATOS.niveles[i]; desde = Date.now(); $('tareas').replaceChildren(); $('nivel').textContent = nv.titulo; $('meta').textContent = nv.meta;
   tocado(); pasos(); arranca(false); document.querySelector('.desliza').scrollTop = 0; barra(e.cerrada); guarda();
@@ -158,6 +158,21 @@ function ensena(nota, frase) {
   $('siguiente').hidden = !ok; $('siguiente').textContent = ultimo ? '¡Terminado!' : 'Siguiente nivel'; $('siguiente').disabled = ultimo;
   $('corregir').className = ok ? 'segundo' : ''; pasos(); guarda();
 }
+/* La IA no contesta o da error: se puede reintentar o saltar el nivel, que se queda sin nota. */
+function sinIA(n) {
+  const pasado = aprueba(e.notas[n] ?? 0);
+  avisa('La IA no contesta', 'No es culpa tuya. Prueba otra vez' + (pasado ? '.' : ' o salta el nivel: se queda sin nota.'));
+  $('corregir').textContent = 'Reintentar'; $('saltar').hidden = pasado; $('saltar').textContent = n === DATOS.niveles.length - 1 ? 'Terminar sin nota' : 'Saltar nivel';
+}
+$('saltar').onclick = async () => {
+  const n = e.nivel; $('saltar').disabled = true;
+  // El servidor solo deja saltar si la IA ha fallado. Si no se llega ni al servidor, se salta igual.
+  const r = await fetch('/p/' + DATOS.id + '/api/salta', { method: 'POST', body: JSON.stringify({ n: n + 1, puesto: e.puesto }), signal: AbortSignal.timeout(10000) }).then(x => x.json()).catch(() => ({ ok: true }));
+  $('saltar').disabled = false; if (e.nivel !== n) return;
+  if (!r.ok) { avisa('La IA ya funciona', 'Pulsa «Corregir» otra vez.'); $('saltar').hidden = true; return; }
+  (e.saltados = e.saltados || {})[n] = true; $('saltar').hidden = true; pasos(); guarda();
+  if (n < DATOS.niveles.length - 1) abre(n + 1); else avisa('Terminado sin nota', 'Tu programa está guardado. El profe lo puede mirar.');
+};
 function avisa(titulo, frase) { $('nota').hidden = false; $('nota').className = ''; $('palabra').textContent = titulo; $('frase').textContent = frase; $('siguiente').hidden = true; $('corregir').textContent = 'Corregir'; }
 // Lo que el alumno escribe a mano no sale de la página (puede poner su nombre): va como «texto 1», «texto 2»…, salvo que sea algo del nivel.
 let escrito = [];
@@ -172,7 +187,7 @@ const frase = v => { const n = v.tareas.filter(t => !t).length; return v.nota >=
 async function pide(clave) {
   escrito = []; const n = e.nivel; uso.n++; uso.ultima = Date.now(); e.pedidas[n] = (e.pedidas[n] || 0) + 1; e.envios = e.envios || {}; e.envios[n] = (e.envios[n] || 0) + 1;
   e.puesto = e.puesto || [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join(''); guarda();
-  const r = await fetch('/p/' + DATOS.id + '/api/corrige', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ n: n + 1, programa: enPalabras(ahora.programas, limpia).slice(0, 5000), sueltos: Object.keys(ahora.sueltos).length ? enPalabras(ahora.sueltos, limpia).slice(0, 1000) : '', puesto: e.puesto, intento: e.envios[n], seg: Math.round((Date.now() - desde) / 1000) }) });
+  const r = await fetch('/p/' + DATOS.id + '/api/corrige', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ n: n + 1, programa: enPalabras(ahora.programas, limpia).slice(0, 5000), sueltos: Object.keys(ahora.sueltos).length ? enPalabras(ahora.sueltos, limpia).slice(0, 1000) : '', puesto: e.puesto, intento: e.envios[n], seg: Math.round((Date.now() - desde) / 1000) }) });
   const v = await r.json(); if (v.error) throw { code: v.error };
   return (e.vistas[clave] = { nota: v.nota, tareas: v.tareas, frase: frase(v) });
 }
@@ -183,13 +198,17 @@ $('corregir').onclick = async () => {
   if (sinTocar()) return avisa('Aún no has empezado', 'Pon tus bloques y pulsa «Corregir».');
   const acaba = c => { tareas(c.tareas.map(ok => ({ ok })), c.nota); ensena(c.nota, c.frase); $('corregir').textContent = 'Corregir de nuevo'; if (c.nota < 9) document.querySelectorAll('#capa h2')[1].scrollIntoView({ block: 'start' }); };
   if (e.vistas[clave]) return acaba(e.vistas[clave]); // el mismo programa no se manda dos veces
-  $('nota').hidden = true; $('siguiente').hidden = true; $('corregir').disabled = true; $('corregir').textContent = 'Corrigiendo…';
+  $('nota').hidden = true; $('siguiente').hidden = $('saltar').hidden = true; $('corregir').disabled = true; $('corregir').textContent = 'Corrigiendo…';
   try {
     if (uso.n >= LIMITE.porDia || (e.pedidas[n0] || 0) >= LIMITE.porNivel) return avisa('Demasiados intentos', 'Avisa al profe para que lo mire contigo.');
     const falta = uso.ultima + LIMITE.espera - Date.now(); if (falta > 0) await espera(falta);
     if (!sigue()) return;
     const c = await pide(clave); guarda(); if (sigue()) acaba(c);
-  } catch (err) { if (!sigue()) return; if (err?.code === 'niveles') avisa('Hay niveles nuevos', 'Recarga la página.'); else if (err?.code === 'limite') avisa('Demasiados intentos', 'Avisa al profe para que lo mire contigo.'); else avisa('No se ha podido corregir', 'Espera un poco y pulsa «Corregir» otra vez.'); }
+  } catch (err) {
+    // Un fallo de la IA no gasta intentos ni obliga a esperar.
+    const fallo = !err?.code || err.code === 'ia'; if (fallo) { uso.n--; uso.ultima = 0; e.pedidas[n0]--; guarda(); }
+    if (!sigue()) return; if (fallo) sinIA(n0); else if (err?.code === 'niveles') avisa('Hay niveles nuevos', 'Recarga la página.'); else if (err?.code === 'limite') avisa('Demasiados intentos', 'Avisa al profe para que lo mire contigo.'); else avisa('Hay muchas correcciones a la vez', 'Espera un poco y pulsa «Corregir» otra vez.');
+  }
   finally { if (sigue()) $('corregir').disabled = false; }
 };
 $('siguiente').onclick = () => { if (e.nivel < DATOS.niveles.length - 1) abre(e.nivel + 1); };

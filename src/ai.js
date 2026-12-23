@@ -1,11 +1,11 @@
 // Talks to an OpenAI-compatible server. Only { nota, tareas } leaves this file: the model may have
 // no content filter and the readers are children, so its free text is never returned.
 export class Ai {
-  constructor({ url, key, model, timeoutSeconds, extra, retryMs = 1500 }) {
+  constructor({ url, key, model, maxSeconds, extra, retryMs = 1500 }) {
     this.url = url.replace(/\/+$/, "");
     this.key = key;
     this.model = model;
-    this.timeoutMs = timeoutSeconds * 1000;
+    this.maxMs = maxSeconds * 1000;
     this.extra = extra;
     this.retryMs = retryMs;
   }
@@ -24,21 +24,21 @@ export class Ai {
     return (await reply.json()).data.map((m) => m.id);
   }
 
-  async #ask(prompt, model) {
+  async #ask(prompt, model, signal) {
     const once = (extra) => fetch(`${this.url}/chat/completions`, {
       method: "POST",
       headers: this.#headers(),
-      signal: AbortSignal.timeout(this.timeoutMs),
+      signal,
       body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0, max_tokens: 1500, stream: true, ...extra }),
     });
-    // A server that is briefly down answers at once with a 5xx or cuts the connection. A timeout is not retried: it already waited.
+    // A server that is briefly down answers at once with a 5xx or cuts the connection. It can be asked again while there is time left.
     const send = async (extra) => {
       try {
         const reply = await once(extra);
         if (reply.status < 500) return reply;
         await reply.body?.cancel();
       } catch (err) {
-        if (err.name === "TimeoutError") throw err;
+        if (signal.aborted) throw err;
       }
       await new Promise((ok) => setTimeout(ok, this.retryMs));
       return once(extra);
@@ -81,13 +81,19 @@ export class Ai {
   /**
    * Asks again once when the answer can't be read, contradicts itself, or `doubt` (verdict => question or "")
    * finds something to look at again. The AI has the last word: its second answer stands.
+   * There is one time limit for everything, so a student never waits longer than that for the AI.
    */
   async grade(prompt, taskCount, { model = this.model, doubt = () => "" } = {}) {
     if (!this.configured) throw new Error("AI_KEY is not set");
-    const first = readVerdict(await this.#ask(prompt, model), taskCount);
+    const signal = AbortSignal.timeout(this.maxMs);
+    const first = readVerdict(await this.#ask(prompt, model, signal), taskCount);
     const question = first ? doubt(first) : "Revisa que la nota y las tareas digan lo mismo.";
     if (!question) return first;
-    const verdict = readVerdict(await this.#ask(`${prompt}\n${question}`, model), taskCount) || first;
+    const again = await this.#ask(`${prompt}\n${question}`, model, signal).catch((err) => {
+      if (!first) throw err;
+      return "";
+    });
+    const verdict = readVerdict(again, taskCount) || first;
     if (!verdict) throw new Error("the AI does not give a valid answer");
     return verdict;
   }
@@ -111,7 +117,11 @@ export function readVerdict(text, taskCount) {
   return contradicts ? null : { nota: grade, tareas };
 }
 
-/** A few corrections at a time, and the same program is only asked once. */
+/**
+ * A few corrections at a time, and the same program is only asked once.
+ * Waiting for a turn is not a failure. But if the AI fails several times in a row, whoever waits is told at once
+ * instead of waiting for it to fail once more for each of them. The next one to come tries again.
+ */
 export class Queue {
   constructor({ parallel, perDay, today, maxWaiting = 60 }) {
     Object.assign(this, { parallel, perDay, today, maxWaiting });
@@ -120,6 +130,7 @@ export class Queue {
     this.done = new Map();
     this.day = "";
     this.count = 0;
+    this.failures = 0;
   }
 
   run(key, work) {
@@ -132,11 +143,24 @@ export class Queue {
       if (this.waiting.length >= this.maxWaiting) throw "ocupado";
       if (this.count >= this.perDay) throw "limite";
       this.count++;
-      const result = this.#turn().then(work).finally(() => this.#release());
+      const result = this.#turn().then(() => this.#work(work));
       result.catch(() => this.done.delete(key));
       this.done.set(key, result);
     }
     return this.done.get(key);
+  }
+
+  async #work(work) {
+    try {
+      const value = await work();
+      this.failures = 0;
+      return value;
+    } catch (err) {
+      if (++this.failures >= this.parallel) for (const { reject } of this.waiting.splice(0)) reject("ia");
+      throw err;
+    } finally {
+      this.#release();
+    }
   }
 
   #turn() {
@@ -144,12 +168,12 @@ export class Queue {
       this.active++;
       return Promise.resolve();
     }
-    return new Promise((resolve) => this.waiting.push(resolve));
+    return new Promise((resolve, reject) => this.waiting.push({ resolve, reject }));
   }
 
   #release() {
     const next = this.waiting.shift();
-    if (next) next();
+    if (next) next.resolve();
     else this.active--;
   }
 }

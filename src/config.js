@@ -26,7 +26,7 @@ export function readConfig(env) {
       url: env.AI_URL || "https://inference.skycloud.es/v1",
       key: env.AI_KEY || "",
       model: env.AI_MODEL || "qwen4-35b-a3b-abliterated",
-      timeoutSeconds: number(env.AI_TIMEOUT_SECONDS, 120),
+      maxSeconds: number(env.AI_MAX_SECONDS, 30),
       extra: JSON.parse(env.AI_EXTRA || '{"chat_template_kwargs":{"enable_thinking":false}}'),
     },
   };

@@ -268,6 +268,48 @@ test("without an AI key the pages work and nothing is graded", async () => {
   await one.close();
 });
 
+test("a level can be skipped only after the AI fails, and it is stored without a grade", async () => {
+  const one = await startHost({ gradeWaitMs: 5000 });
+  const { url, page_id: id } = await one.call("publish_page", { title: "T", app: "scratch", levels: scratch });
+  const skip = (body) => one.post(url, "salta", { n: 1, ...body });
+  const waiting = async () => (await one.call("list_submissions", { page_id: id })).submissions;
+  assert.deepEqual(await skip(), { error: "corrige" });
+  assert.deepEqual(await one.post(url, "corrige", program("ROMPE")), { error: "ia" });
+  assert.deepEqual(await waiting(), []);
+  assert.deepEqual(await skip({ n: 2 }), { error: "corrige" });
+  assert.deepEqual(await skip({ puesto: "00000002" }), { error: "corrige" });
+  assert.deepEqual(await skip(), { ok: true });
+  assert.deepEqual(await skip(), { error: "corrige" });
+  assert.deepEqual((await waiting()).map((s) => [s.nota, s.ok, s.sin_corregir, s.programa]), [[null, null, true, "ROMPE"]]);
+  // It can be tried again at once, and a grade takes the permission away.
+  assert.deepEqual(await one.post(url, "corrige", program("ROMPE")), { error: "ia" });
+  assert.equal((await one.post(url, "corrige", program("bien"))).nota, 9.3);
+  assert.deepEqual(await skip(), { error: "corrige" });
+  await one.close();
+});
+
+test("an AI that never answers is a failure after the time limit, for everyone who waits at once", async () => {
+  const one = await startHost({ env: { AI_MAX_SECONDS: "0.5", AI_EXTRA: "{}" } });
+  const { url } = await one.call("publish_page", { title: "T", app: "scratch", levels: scratch });
+  const started = Date.now();
+  const all = await Promise.all(Array.from({ length: 10 }, (_, i) => one.post(url, "corrige", program(`CUELGA ${i}`, { puesto: `0000000${i}` }))));
+  assert.ok(all.every((r) => r.error === "ia"));
+  assert.ok(Date.now() - started < 1500, `${Date.now() - started} ms`);
+  assert.equal((await one.post(url, "corrige", program("bien"))).nota, 9.3);
+  await one.close();
+});
+
+test("waiting for a turn is not a failure, however long the queue is", async () => {
+  const one = await startHost({ env: { AI_MAX_SECONDS: "0.3", AI_EXTRA: "{}" } });
+  one.ai.seen.delayMs = 150;
+  const { url } = await one.call("publish_page", { title: "T", app: "scratch", levels: scratch });
+  const started = Date.now();
+  const all = await Promise.all(Array.from({ length: 10 }, (_, i) => one.post(url, "corrige", program(`bien ${i}`, { puesto: `0000000${i}` }))));
+  assert.ok(all.every((r) => r.nota === 9.3), JSON.stringify(all));
+  assert.ok(Date.now() - started > 600);
+  await one.close();
+});
+
 test("an AI server that rejects our options can take two first corrections at once", async () => {
   const one = await startHost();
   const { url } = await one.call("publish_page", { title: "T", app: "scratch", levels: scratch });

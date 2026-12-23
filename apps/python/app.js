@@ -60,7 +60,7 @@ const C = globalThis.NIVELES;
 let e, i = 0, nv, uso = lee('py-uso') || {}, ocupado = false, marca;
 if (uso.dia !== HOY) uso = { dia: HOY, n: 0, ultima: 0 };
 const clave = () => 'py-' + C.id, guarda = () => { pon(clave(), e); pon('py-uso', uso); };
-const abierto = n => n === 0 || e.llave.includes(n) || (e.nota[n - 1] ?? 0) > 5;
+const abierto = n => n === 0 || e.llave.includes(n) || (e.nota[n - 1] ?? 0) > 5 || Boolean(e.saltados?.[n - 1]);
 const cm = CodeMirror($('codigo'), { mode: 'python', lineNumbers: true, indentUnit: 4, matchBrackets: true, autoCloseBrackets: true, lineWrapping: true, inputStyle: 'contenteditable',
   extraKeys: { Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    '), 'Shift-Tab': 'indentLess', 'Ctrl-Enter': () => $('ejecutar').click(), 'Cmd-Enter': () => $('ejecutar').click() } });
 cm.getInputField().setAttribute('aria-label', 'Tu programa');
@@ -71,6 +71,7 @@ function empieza() {
   va(abierto(e.i) ? e.i : 0);
 }
 function va(n) {
+  $('saltar').hidden = true; $('corregir').textContent = 'Corregir';
   i = e.i = n; nv = C.niveles[n]; marca = Date.now(); guarda();
   cm.setValue(e.codigo[n] ?? nv.inicial); cm.clearHistory(); setTimeout(() => cm.refresh());
   $('cual').textContent = `Nivel ${n + 1} de ${C.niveles.length} · unos ${nv.min} min`;
@@ -89,8 +90,8 @@ function va(n) {
 function pasos() {
   $('pasos').replaceChildren(...C.niveles.map((n, k) => {
     const b = document.createElement('button'); b.textContent = k + 1; const ok = (e.nota[k] ?? 0) > 5, si = abierto(k);
-    b.className = !si ? 'cerrado' : color(e.nota[k]); if (k === i) b.setAttribute('aria-current', 'step');
-    b.setAttribute('aria-label', `Nivel ${k + 1}${e.nota[k] >= 9 ? ', perfecto' : ok ? ', aprobado, falta algo' : si ? '' : ', cerrado'}`);
+    const salto = !(k in e.nota) && e.saltados?.[k]; b.className = !si ? 'cerrado' : salto ? 'saltado' : color(e.nota[k]); if (k === i) b.setAttribute('aria-current', 'step');
+    b.setAttribute('aria-label', `Nivel ${k + 1}${e.nota[k] >= 9 ? ', perfecto' : ok ? ', aprobado, falta algo' : salto ? ', saltado, sin nota' : si ? '' : ', cerrado'}`);
     b.onclick = ev => { if (!abierto(k)) { if (ev.detail < 3) return; e.llave.push(k); } tiempo(); va(k); };   // llave del profe: tres clics
     return b;
   }));
@@ -122,11 +123,27 @@ function ocupa(v, t) { ocupado = v; $('ejecutar').disabled = $('corregir').disab
 /* ---------- corregir: decide la IA del servidor. Aquí solo llegan la nota y qué tareas pasan. ---------- */
 const FRASES = { todo: '¡Perfecto! Hace todo lo que se pide.', casi: 'Pasas de nivel, pero se puede mejorar. Compáralo con cómo debe quedar.', mal: 'Arregla lo que está en rojo en «Tiene que cumplir». Prueba con una pista.' };
 const fraseDe = (nota, n) => nota >= 9 ? FRASES.todo : !(nota > 5) ? FRASES.mal : n ? `Pasas de nivel. Para que sea perfecto te falta${n > 1 ? 'n ' + n + ' cosas' : ' una cosa'}, en amarillo.` : FRASES.casi;
-const AVISOS = { limite: 'Hoy ya no quedan correcciones. Avisa a tu profe.', espera: 'Vas muy rápido. Espera unos segundos y prueba otra vez.', ocupado: 'Hay muchas correcciones a la vez. Espera un poco y prueba otra vez.', niveles: 'Los niveles han cambiado. Recarga la página.', ia: 'No se ha podido corregir. Prueba otra vez en un momento.' };
+const AVISOS = { limite: 'Hoy ya no quedan correcciones. Avisa a tu profe.', espera: 'Vas muy rápido. Espera unos segundos y prueba otra vez.', ocupado: 'Hay muchas correcciones a la vez. Espera un poco y prueba otra vez.', niveles: 'Los niveles han cambiado. Recarga la página.', otro: 'No se ha podido corregir. Prueba otra vez en un momento.' };
+/* La IA no contesta o da error: se puede reintentar o saltar el nivel, que se queda sin nota. */
+function sinIA(n) {
+  const pasado = (e.nota[n] ?? 0) > 5;
+  ensena(null, 'La IA no contesta. No es culpa tuya: prueba otra vez' + (pasado ? '.' : ' o salta el nivel, que se queda sin nota.'));
+  $('corregir').textContent = 'Reintentar'; $('saltar').hidden = pasado; $('saltar').textContent = n === C.niveles.length - 1 ? 'Terminar sin nota' : 'Saltar nivel';
+}
+$('saltar').onclick = async () => {
+  const n = i; $('saltar').disabled = true;
+  // El servidor solo deja saltar si la IA ha fallado. Si no se llega ni al servidor, se salta igual.
+  const r = await fetch(`/p/${C.id}/api/salta`, { method: 'POST', body: JSON.stringify({ n: n + 1, puesto: e.puesto }), signal: AbortSignal.timeout(10000) }).then(x => x.json()).catch(() => ({ ok: true }));
+  $('saltar').disabled = false; if (i !== n) return;
+  $('saltar').hidden = true; $('corregir').textContent = 'Corregir';
+  if (!r.ok) return ensena(null, 'La IA ya funciona. Pulsa «Corregir» otra vez.');
+  (e.saltados ||= {})[n] = true; guarda(); tiempo();
+  if (n < C.niveles.length - 1) { va(n + 1); document.querySelector('.desliza').scrollTop = 0; } else { pasos(); ensena(null, 'Terminado sin nota. Tu programa está guardado y el profe lo puede mirar.'); }
+};
 const resume = r => JSON.stringify({ escribe: r.salida.slice(0, 1200), dibuja: r.ops.slice(0, 40).map(o => o.t === 'f' ? { t: 'f', c: o.c } : o), cosas_dibujadas: r.ops.length }).slice(0, 6000);
 async function manda(n, datos) {
   e.intentos[n] = (e.intentos[n] || 0) + 1; guarda();
-  const r = await fetch(`/p/${C.id}/api/corrige`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ n: n + 1, puesto: e.puesto, intento: e.intentos[n], seg: Math.round(e.seg[n] || 0), ...datos }) });
+  const r = await fetch(`/p/${C.id}/api/corrige`, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ n: n + 1, puesto: e.puesto, intento: e.intentos[n], seg: Math.round(e.seg[n] || 0), ...datos }) });
   const v = await r.json(); if (v.error) throw { code: v.error }; return v;
 }
 $('corregir').onclick = async () => {
@@ -139,7 +156,7 @@ $('corregir').onclick = async () => {
   const falta = Math.ceil((LIMITE.espera - (Date.now() - uso.ultima)) / 1000);
   if (falta > 0) return ensena(null, `Repásalo un poco más. Podrás corregir en ${falta} segundos.`);
   if (uso.n >= LIMITE.porDia) return ensena(null, AVISOS.limite);
-  ocupa(true); $('corregir').textContent = 'Corrigiendo…'; $('nota').hidden = true; tiempo();
+  ocupa(true); $('corregir').textContent = 'Corrigiendo…'; $('nota').hidden = $('saltar').hidden = true; tiempo(); let pedido = false, roto = false;
   try {
     const r = await py('corregir', cod, JSON.stringify({ tareas: nv.tareas, solucion: nv.solucion, inicial: nv.inicial, entradas: nv.entradas || [] }));
     muestra(r, $('lienzo'), $('salida')); senala(r.error);
@@ -148,14 +165,17 @@ $('corregir').onclick = async () => {
       manda(n, { programa: cod, error: `${donde}${r.error.msg ? ': ' + r.error.msg : ''}`.slice(0, 400) }).catch(() => {});
       return ensena(null, `Todavía no arranca: ${donde}. ${r.error.ayuda}`);
     }
-    uso.n++; uso.ultima = Date.now(); guarda();
+    uso.n++; uso.ultima = Date.now(); guarda(); pedido = true;
     const v = await manda(n, { programa: cod, produce: resume(r), comprobaciones: r.tareas.map(t => ({ ok: t.ok, detalle: t.detalle || '' })) });
     const fallos = este.tareas.map(t => t.texto).filter((_, k) => !v.tareas[k]), frase = fraseDe(v.nota, fallos.length);
     (e.visto[n] ||= {})[cod] = [v.nota, frase, fallos];
     if (!(e.nota[n] > v.nota)) { e.nota[n] = v.nota; e.frase[n] = frase; (e.fallos ||= {})[n] = fallos; }
     guarda(); if (este === nv) { pinta1(v.nota, frase, fallos); $('tareas').querySelector('.casi,.mal')?.scrollIntoView({ block: 'center' }); }
-  } catch (x) { ensena(null, x === 'parado' ? 'Tu programa tarda demasiado. ¿Hay un bucle que no termina?' : AVISOS[x?.code] || AVISOS.ia); }
-  finally { $('corregir').textContent = 'Corregir'; ocupa(false); }
+  } catch (x) {
+    roto = pedido && (!x?.code || x.code === 'ia');
+    if (roto) { uso.n--; uso.ultima = 0; guarda(); if (este === nv) sinIA(n); }   // un fallo de la IA no gasta intentos ni obliga a esperar
+    else ensena(null, x === 'parado' ? 'Tu programa tarda demasiado. ¿Hay un bucle que no termina?' : AVISOS[x?.code] || AVISOS.otro);
+  } finally { if (!roto || este !== nv) $('corregir').textContent = 'Corregir'; ocupa(false); }
 };
 function pinta1(nota, frase, fallos) {
   ensena(nota, frase); pasos();

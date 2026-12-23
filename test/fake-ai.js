@@ -2,7 +2,7 @@
 import http from "node:http";
 
 export async function startFakeAi({ delayMs = 30 } = {}) {
-  const seen = { prompts: [], active: 0, most: 0, rejected: 0 };
+  const seen = { prompts: [], active: 0, most: 0, rejected: 0, delayMs };
   let failOnce = 0;
   const server = http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer ai-key") return res.writeHead(401).end();
@@ -18,10 +18,11 @@ export async function startFakeAi({ delayMs = 30 } = {}) {
     const prompt = body.messages[0].content;
     seen.prompts.push(prompt);
     seen.most = Math.max(seen.most, ++seen.active);
-    await new Promise((ok) => setTimeout(ok, delayMs));
+    await new Promise((ok) => setTimeout(ok, seen.delayMs));
     seen.active--;
     const program = prompt.split("<alumno>")[1].split("</alumno>")[0];
     if (/TROPIEZA/.test(program) && failOnce++ === 0) return res.writeHead(502).end();
+    if (/CUELGA/.test(program)) return;
     if (/ROMPE/.test(program)) return res.writeHead(500).end();
     const tasks = /"tareas": \[([^\]]*)\]/.exec(prompt)[1].split(",").length;
     const retry = /Revisa que|Has dado por|Has marcado/.test(prompt.split("</alumno>").at(-1));

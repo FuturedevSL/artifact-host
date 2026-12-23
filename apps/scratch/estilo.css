@@ -58,6 +58,8 @@ summary b{display:block;font-size:13px}
 .dos button:hover{background:var(--m2)}
 .dos button:disabled{background:#b9b3c6;cursor:default}
 #corregir.segundo{background:#e6dcf8;color:#4b1c8c!important}
+#saltar{background:#e6dcf8;color:#4b1c8c!important}#saltar:hover{background:#d6c6f3}
+#pasos button.saltado{outline:2px dashed #ffc21a;outline-offset:-4px}
 #siguiente{background:#23803f}#siguiente:hover{background:#1b6632}
 #aviso{position:fixed;inset:0;background:#14121caa;display:grid;place-items:center;z-index:1000;padding:16px}
 #aviso div{background:#fff;border-radius:16px;padding:22px;max-width:360px;text-align:center}
