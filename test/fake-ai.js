@@ -2,7 +2,7 @@
 import http from "node:http";
 
 export async function startFakeAi({ delayMs = 30 } = {}) {
-  const seen = { prompts: [], active: 0, most: 0, rejected: 0, delayMs };
+  const seen = { prompts: [], active: 0, most: 0, rejected: 0, words: 0, delayMs };
   let failOnce = 0;
   const server = http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer ai-key") return res.writeHead(401).end();
@@ -20,6 +20,15 @@ export async function startFakeAi({ delayMs = 30 } = {}) {
     seen.most = Math.max(seen.most, ++seen.active);
     await new Promise((ok) => setTimeout(ok, seen.delayMs));
     seen.active--;
+    if (prompt.includes("<frase>")) {
+      const phrase = prompt.split("<frase>")[1].split("</frase>")[0];
+      if (/ROMPE/.test(phrase)) return res.writeHead(500).end();
+      if (/CUELGA/.test(phrase)) return;
+      const words = /RARA/.test(phrase) ? ["PALABROTA"] : /CALLA/.test(phrase) ? [""] : ["vez", "**Vez**.", " vez", "PALABROTA y más texto", "<think>no</think>patata"];
+      const said = words[seen.words++ % words.length];
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      return res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: said } }] })}\n\ndata: [DONE]\n\n`);
+    }
     const program = prompt.split("<alumno>")[1].split("</alumno>")[0];
     if (/TROPIEZA/.test(program) && failOnce++ === 0) return res.writeHead(502).end();
     if (/CUELGA/.test(program)) return;

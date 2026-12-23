@@ -369,6 +369,48 @@ test("the same computer has to wait between corrections", async () => {
   await one.close();
 });
 
+describe("the next word", () => {
+  const own = (extra = {}) => host.call("publish_page", { title: "Palabras", files: [{ path: "index.html", text: "x" }], next_word: true, ...extra });
+
+  test("counts what the AI says and never shows a word outside the list", async () => {
+    const { url } = await own();
+    host.ai.seen.words = 0;
+    const first = await host.post(url, "palabra", { frase: "  Érase   una " });
+    assert.deepEqual(first, { veces: 20, palabras: [{ palabra: "vez", veces: 12 }, { palabra: "patata", veces: 4 }], otras: 4 });
+    assert.deepEqual(await host.post(url, "palabra", { frase: "Érase una" }), first);
+    assert.equal(host.ai.seen.words, 20);
+    assert.deepEqual(await host.post(url, "palabra", { frase: "RARA" }), { veces: 20, palabras: [], otras: 20 });
+  });
+
+  test("only in pages that ask for it, and it stays on when the page is updated", async () => {
+    const { url } = await own({ next_word: undefined });
+    assert.deepEqual(await host.post(url, "palabra", { frase: "Hola" }), { error: "cerrado" });
+    await assert.rejects(page({ next_word: true }), /own page/);
+    const open = await own();
+    await host.call("publish_page", { page_id: open.page_id, title: "Otro" });
+    assert.equal((await host.post(open.url, "palabra", { frase: "Hola" })).veces, 20);
+    await host.call("publish_page", { page_id: open.page_id, next_word: false });
+    assert.deepEqual(await host.post(open.url, "palabra", { frase: "Hola" }), { error: "cerrado" });
+  });
+
+  test("refuses other things, says when the AI fails and stores nothing", async () => {
+    const { url } = await own();
+    const before = host.store.submissions.length;
+    for (const frase of [undefined, 3, "", "...", "a".repeat(161), "<b>hola</b>", "a {b}"]) assert.deepEqual(await host.post(url, "palabra", { frase }), { error: "peticion" });
+    assert.deepEqual(await host.post(url, "palabra", { frase: "Hola", puesto: "x" }), { error: "peticion" });
+    assert.deepEqual(await host.post(url, "palabra", { frase: "ROMPE" }), { error: "ia" });
+    assert.deepEqual(await host.post(url, "palabra", { frase: "CALLA" }), { error: "ia" });
+    assert.equal(host.store.submissions.length, before);
+  });
+
+  test("a phrase the AI never answers fails after the time limit", async () => {
+    const slow = await startHost({ env: { AI_MAX_SECONDS: "0.3" } });
+    const { url } = await slow.call("publish_page", { title: "P", files: [{ path: "index.html", text: "x" }], next_word: true });
+    assert.deepEqual(await slow.post(url, "palabra", { frase: "CUELGA" }), { error: "ia" });
+    await slow.close();
+  });
+});
+
 test("the daily limit protects the AI server", async () => {
   const queue = new Queue({ parallel: 1, perDay: 2, today: () => "d" });
   await queue.run("a", async () => 1);

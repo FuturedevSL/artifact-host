@@ -47,9 +47,17 @@ The last level can be the project of the class, with a star instead of a number 
 
 `npm run check -- <niveles.js> <folder>` tries every step of a star level on a local host and leaves screenshots of the student's page and the projector (needs Playwright). In Python, `entradas` in a step are the answers for `input()`.
 
+## The next word, live
+
+A page of your own published with `next_word: true` can ask the AI for the word that follows a phrase, to show children how a language model works. `POST api/palabra` asks 20 times and answers how many times each word came up.
+
+- The student only sees words of the fixed list in `src/words.js`. Any other answer is counted as `otras`, and what it said never leaves the server.
+- The phrase is not stored or logged. It does reach your AI server.
+- 200 phrases a day per computer. Each phrase counts as one correction in the daily limit of the host, though it is 20 short questions. The same phrase is asked only once a day.
+
 ## Safety
 
-- The AI key stays in the server. The model may have no content filter, so students see only the grade, which tasks fail and fixed sentences; its text is discarded.
+- The AI key stays in the server. The model may have no content filter, so students see only the grade, which tasks fail, fixed sentences and, in pages that ask for it, words of a fixed list; its text is discarded.
 - A submission has the program, the grade, times and a random code of the computer. No names, no accounts, no IP addresses. In Scratch, what a student types by hand is replaced before leaving the computer; in Python the program is stored as written.
 - Pages can't load anything from other sites or send anything to them.
 - Whoever has a page's link can open it. Whoever has the MCP token can do everything.
