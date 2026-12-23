@@ -44,7 +44,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS, editors: edito
   const handleMcp = createMcpHandler({ config, store, ai, queue, today, editors });
 
   function send(res, status, type, body, headers = {}) {
-    res.writeHead(status, { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", ...headers });
+    res.writeHead(status, { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", ...(status >= 400 ? { "cache-control": "no-store" } : {}), ...headers });
     res.end(body);
   }
 

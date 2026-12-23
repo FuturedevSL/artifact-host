@@ -62,6 +62,8 @@ test("serves nothing else", async () => {
   for (const p of ["", "other/", "mobs/4/", "mobs/1.2.3/", "mobs/versiones.json", "mobs/.git/config", "mobs/5.0.0/no.js", "mobs/5.0.0/%2e%2e/versiones.json", "mobs/5.0.0/..%2f..%2f..%2feditors.json", "mobs/5.0.0/%00", "..%2fbad/", "option/", "gone/"]) assert.equal((await at(p)).status, 404, p);
   // The link is served as a text with its target, not as the file it points to.
   assert.equal(await (await at("mobs/5.10.0/link.txt")).text(), path.join(tmp, "secret.txt"));
+  // A proxy in front must not remember that a file was missing: it may be published a minute later.
+  assert.equal((await at("mobs/7.0.0/x.jar")).headers.get("cache-control"), "no-store");
   assert.equal((await at("mobs/", { method: "POST" })).status, 405);
 });
 
