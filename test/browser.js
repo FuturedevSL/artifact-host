@@ -75,6 +75,23 @@ async function scratch() {
     await shot(page, `scratch-${name}`);
     await page.unroute("**/api/corrige");
   }
+  // The AI fails: try again or skip.
+  await page.click("#pasos button:nth-child(2)");
+  await page.waitForFunction(() => /regalo/i.test(document.querySelector("#nivel").textContent) && !document.querySelector("#corregir").disabled);
+  await page.route("**/api/corrige", (r) => r.fulfill({ json: { error: "ia" } }));
+  const fall = [["event_whenflagclicked"], ["motion_changeyby", -7]];
+  await page.evaluate(async (x) => { await PRUEBA.pon({ Regalo: [x] }); PRUEBA.guarda(); }, fall);
+  check(/La IA no contesta/.test(await grade()) && (await page.isVisible("#saltar")) && (await page.textContent("#corregir")) === "Reintentar", "scratch: if the AI fails, try again or skip");
+  await shot(page, "scratch-sin-ia");
+  await page.click("#saltar");
+  await page.waitForFunction(() => /ya funciona/.test(document.querySelector("#nota").textContent));
+  check(await page.isHidden("#saltar") && (await page.locator("#pasos button:nth-child(3).cerrado").count()) === 1, "scratch: a level can't be skipped if the server says the AI works");
+  await grade();
+  await page.route("**/api/salta", (r) => r.fulfill({ json: { ok: true } }));
+  await page.click("#saltar");
+  await page.waitForFunction(() => PRUEBA.estado().nivel === 2);
+  check((await page.getAttribute("#pasos button:nth-child(2)", "aria-label")) === "Nivel 2, saltado, sin nota", "scratch: skipping opens the next level, without a grade");
+  await page.unroute("**/api/corrige");
   check(!problems.length, `scratch: no errors ${problems.join(" | ")}`);
 }
 
@@ -100,7 +117,20 @@ async function python() {
   await grade("7 / 10");
   check(await page.isVisible("#siguiente") && (await page.locator("#tareas .casi").count()) === 1 && /Te falta/.test(await page.textContent("#tareas")), "python: a 7 passes and still shows what is missing");
   await shot(page, "python-7");
+  await put(`${levels.niveles[0].solucion}\n# ROMPE`);
+  await grade("La IA no contesta");
+  check(await page.isHidden("#saltar") && (await page.textContent("#corregir")) === "Reintentar", "python: a level already passed is not skipped");
   for (let i = 0; i < levels.niveles.length; i++) {
+    if (i === 1) {
+      await put(`${levels.niveles[1].solucion}\n# ROMPE`);
+      await grade("La IA no contesta");
+      await shot(page, "python-sin-ia");
+      await page.click("#saltar");
+      await page.waitForFunction(() => /^Nivel 3/.test(document.querySelector("#cual").textContent));
+      check((await page.getAttribute("#pasos button:nth-child(2)", "aria-label")) === "Nivel 2, saltado, sin nota", "python: skipping opens the next level, without a grade");
+      await shot(page, "python-saltado");
+      await page.click("#pasos button:nth-child(2)");
+    }
     await put(`${levels.niveles[i].solucion}\n`);
     await grade("9,5 / 10");
     if (i < levels.niveles.length - 1) await page.click("#siguiente");
@@ -111,7 +141,7 @@ async function python() {
   await page.click("#ejecutar");
   await page.waitForFunction(() => /Bucle|parado/.test(document.getElementById("salida").textContent));
   const { submissions } = await host.call("list_submissions", { page_id: id });
-  check(submissions.length === levels.niveles.length + 3 && submissions[0].nota === null && /SyntaxError/.test(submissions[0].frase), "python: every try is stored, also the one that doesn't start");
+  check(submissions.length === levels.niveles.length + 4 && submissions.filter((s) => s.sin_corregir && s.nota === null && /ROMPE/.test(s.programa)).length === 1 && submissions[0].nota === null && /SyntaxError/.test(submissions[0].frase), "python: every try is stored, also the one that doesn't start");
   check(!submissions.some((s) => JSON.stringify(s).includes("MODELO")) && !/MODELO/.test(await page.textContent("body")), "python: the model's words are nowhere");
   check(!problems.length, `python: no errors ${problems.join(" | ")}`);
   const phone = await open(url, { width: 390, height: 800 });

@@ -60,6 +60,8 @@ h3{font-size:16px;font-weight:600;margin:16px 2px 8px}
 #nota.perfecta strong::before{content:"★ "}#nota.casi strong::before{content:"✓ "}#nota.mal strong::before{content:"✗ "}#nota strong{font-size:24px}#nota p{margin:2px 0 0}
 .dos{display:flex;gap:8px}
 .dos button{flex:1;min-height:52px;font-size:17px;font-weight:600;background:var(--m);color:#fff}.dos button:hover{background:#6c25c6}
+#saltar{background:#e6dcf8;color:#4b1c8c}#saltar:hover{background:#d6c6f3}
+#pasos button.saltado{outline:2px dashed #ffc21a;outline-offset:-4px}
 #siguiente{background:#23803f}#siguiente:hover{background:#1b6632}
 .pie small{display:block;font-size:13px;color:#5a6078;margin-top:8px}
 #aviso{position:fixed;inset:0;background:#14121caa;display:grid;place-items:center;z-index:1000;padding:16px}
