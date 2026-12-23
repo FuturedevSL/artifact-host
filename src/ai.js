@@ -1,6 +1,6 @@
-// Talks to an OpenAI-compatible server. Only { nota, tareas } and counts of words from a fixed list leave this file:
+// Talks to an OpenAI-compatible server. Only { nota, tareas } and counts of answers from a fixed list leave this file:
 // the model may have no content filter and the readers are children, so its free text is never returned.
-import { countWords, firstWord, phrasePrompt } from "./words.js";
+import { countAnswers, readAnswer } from "./words.js";
 
 export class Ai {
   constructor({ url, key, model, maxSeconds, extra, retryMs = 1500 }) {
@@ -100,27 +100,26 @@ export class Ai {
     return verdict;
   }
 
-  /** Asks many times for the word that follows a phrase, and counts the answers. With half of them it is enough. */
-  async nextWords(phrase, { times = 20, atOnce = 5 } = {}) {
+  /** Asks the same thing several times and counts the answers of the list. If time runs out, half of them are enough. */
+  async count(prompt, { times, temperature, options }, atOnce = 5) {
     if (!this.configured) throw new Error("AI_KEY is not set");
     const signal = AbortSignal.timeout(this.maxMs);
-    const prompt = phrasePrompt(phrase);
     const answers = [];
     let left = times;
     let failure;
     const ask = async () => {
       while (left-- > 0 && !failure) {
         try {
-          const word = firstWord(await this.#ask(prompt, this.model, signal, { temperature: 1, max_tokens: 12 }));
-          if (word !== null) answers.push(word);
+          const answer = readAnswer(await this.#ask(prompt, this.model, signal, { temperature, max_tokens: 40 }), options);
+          if (answer !== null) answers.push(answer);
         } catch (err) {
           failure = err;
         }
       }
     };
     await Promise.all(Array.from({ length: atOnce }, ask));
-    if (answers.length < times / 2) throw failure ?? new Error("the AI does not give a valid answer");
-    return countWords(answers);
+    if (!answers.length || answers.length < times / 2) throw failure ?? new Error("the AI does not give a valid answer");
+    return countAnswers(answers);
   }
 }
 

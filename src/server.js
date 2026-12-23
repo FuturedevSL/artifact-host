@@ -8,9 +8,9 @@ import { Ai, Queue } from "./ai.js";
 import { APPS } from "./apps.js";
 import { readConfig } from "./config.js";
 import { createMcpHandler } from "./mcp.js";
+import { fillIn } from "./requests.js";
 import { hasStar, MAX_FILE_BYTES, PAGE_ID, Store, UserError } from "./store.js";
 import { verifyUpload } from "./uploads.js";
-import { readPhrase } from "./words.js";
 
 const TYPES = {
   html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
@@ -24,7 +24,7 @@ const COMPRESSIBLE = /^(html|js|mjs|css|json|svg|wasm|txt|md|csv)$/;
 const PAGE_CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 const GRADE_WAIT_MS = 5000;
 const DEVICE_PER_DAY = 80;
-const WORDS_PER_DAY = 200;
+const QUESTIONS_PER_DAY = 200;
 const SUBMIT_PER_PAGE_DAY = 2000;
 
 const digest = (value) => crypto.createHash("sha256").update(String(value)).digest();
@@ -201,14 +201,15 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     return { ok: true };
   }
 
-  /** The word that follows a phrase. The phrase is not stored, and the student only sees words of a fixed list. */
-  async function nextWord(page, body) {
-    if (!page.next_word) throw "cerrado";
-    const phrase = readPhrase(body?.frase);
-    if (!phrase) throw "peticion";
-    countDevice(body.puesto, true, { kind: "palabra ", perDay: WORDS_PER_DAY, waitMs: gradeWaitMs / 2 });
+  /** One of the page's own questions to the AI. What the student writes is not stored, and only answers of a fixed list come back. */
+  async function askAi(page, body) {
+    const request = Object.hasOwn(page.ai_requests ?? {}, body?.pedido) && page.ai_requests[body.pedido];
+    if (!request) throw "cerrado";
+    const prompt = fillIn(request, body.campos);
+    if (!prompt) throw "peticion";
+    countDevice(body.puesto, true, { kind: "ia ", perDay: QUESTIONS_PER_DAY, waitMs: gradeWaitMs / 2 });
     if (!ai.configured) throw "ia";
-    return queue.run(`palabra ${phrase}`, () => ai.nextWords(phrase));
+    return queue.run(`ia ${JSON.stringify([request, prompt])}`, () => ai.count(prompt, request));
   }
 
   async function answer(req, res, page, action) {
@@ -218,7 +219,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     let result;
     try {
       const body = await readBody(req, 60_000);
-      result = action === "corrige" ? await grade(page, body) : action === "palabra" ? await nextWord(page, body) : action === "salta" ? skip(page, body) : action === "entrega" ? handIn(page, body) : submit(page, body);
+      result = action === "corrige" ? await grade(page, body) : action === "ia" ? await askAi(page, body) : action === "salta" ? skip(page, body) : action === "entrega" ? handIn(page, body) : submit(page, body);
     } catch (err) {
       if (typeof err !== "string") console.error(new Date().toISOString(), "request failed:", err.message);
       result = { error: typeof err === "string" ? err : "ia" };
@@ -254,7 +255,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     if (pathname.startsWith("/upload/") && req.method === "PUT") return upload(req, res, url);
     const [, id, slash, rest] = /^\/p\/([^/]+)(\/(.*))?$/s.exec(pathname) || [];
     const page = id && PAGE_ID.test(id) ? store.page(id) : undefined;
-    const action = /^api\/(corrige|envia|salta|entrega|palabra)$/.exec(rest || "")?.[1];
+    const action = /^api\/(corrige|envia|salta|entrega|ia)$/.exec(rest || "")?.[1];
     if (page && action && req.method === "POST") return answer(req, res, page, action);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, TYPES.txt, "", { allow: "GET, HEAD" });
     if (page) return servePage(req, res, page, slash ? rest : null);

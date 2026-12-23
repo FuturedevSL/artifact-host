@@ -24,7 +24,7 @@ export async function startFakeAi({ delayMs = 30 } = {}) {
       const phrase = prompt.split("<frase>")[1].split("</frase>")[0];
       if (/ROMPE/.test(phrase)) return res.writeHead(500).end();
       if (/CUELGA/.test(phrase)) return;
-      const words = /RARA/.test(phrase) ? ["PALABROTA"] : /CALLA/.test(phrase) ? [""] : ["vez", "**Vez**.", " vez", "PALABROTA y más texto", "<think>no</think>patata"];
+      const words = /RARA/.test(phrase) ? ["PALABROTA"] : /CALLA/.test(phrase) ? [""] : /OPCIONES/.test(phrase) ? ["No lo dice el correo", "no.", "SÍ", "nombre", "Tal vez no"] : ["vez", "**Vez**.", " vez", "PALABROTA y más texto", "<think>no</think>patata"];
       const said = words[seen.words++ % words.length];
       res.writeHead(200, { "content-type": "text/event-stream" });
       return res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: said } }] })}\n\ndata: [DONE]\n\n`);
