@@ -161,6 +161,12 @@ describe("students", () => {
     assert.deepEqual(await send(2, "CIEGA", true), { nota: 9, tareas: [true, true] });
   });
 
+  test("scratch: a 7 with one of three equal tasks missing does not pass, with a small one missing it does", async () => {
+    const { url } = await page();
+    assert.deepEqual(await host.post(url, "corrige", program("BLANDA")), { nota: 5, tareas: [true, true, false] });
+    assert.deepEqual(await host.post(url, "corrige", program("BLANDA", { n: 5 })), { nota: 7, tareas: [true, true, false] });
+  });
+
   test("a whole class at once: two at a time, and equal programs asked once", async () => {
     const { url } = await page();
     const asked = host.ai.seen.prompts.length;
