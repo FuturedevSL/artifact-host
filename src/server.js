@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { Ai, Queue } from "./ai.js";
 import { APPS } from "./apps.js";
 import { readConfig } from "./config.js";
+import { Editors } from "./editors.js";
 import { createMcpHandler } from "./mcp.js";
 import { fillIn } from "./requests.js";
 import { hasStar, MAX_FILE_BYTES, PAGE_ID, Store, UserError } from "./store.js";
@@ -31,13 +32,16 @@ const digest = (value) => crypto.createHash("sha256").update(String(value)).dige
 const same = (a, b) => crypto.timingSafeEqual(digest(a), digest(b));
 const message = (title, line) => `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><p style="font:20px system-ui;margin:40px">${line}</p></html>`;
 const NOT_FOUND = message("No está", "Aquí no hay ninguna página, o ya ha caducado. Abre el enlace de tu clase. Si no lo tienes, pídeselo al profe.");
+const NO_EDITOR = message("No está", "Este editor no está, o todavía se está bajando. Prueba otra vez dentro de un minuto.");
 
-export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
+export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS, editors: editorOptions } = {}) {
   const store = new Store(config.dataDir, config);
   const ai = new Ai(config.ai);
   const today = () => new Date().toLocaleDateString("sv", { timeZone: config.timeZone });
   const queue = new Queue({ parallel: config.parallel, perDay: config.gradesPerDay, today });
-  const handleMcp = createMcpHandler({ config, store, ai, queue, today });
+  const editors = new Editors(config.dataDir, editorOptions);
+  editors.start();
+  const handleMcp = createMcpHandler({ config, store, ai, queue, today, editors });
 
   function send(res, status, type, body, headers = {}) {
     res.writeHead(status, { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", ...headers });
@@ -72,8 +76,9 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
       return res.end();
     }
     const type = TYPES[extension] || "application/octet-stream";
-    // Only the built-in apps are kept compressed in memory: a fixed, small set of files.
-    if (file.startsWith(APPS_ROOT) && COMPRESSIBLE.test(extension) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
+    // Only the apps and the editors are kept compressed in memory: a small set of files that don't change.
+    if ((file.startsWith(APPS_ROOT) || file.startsWith(editors.root)) && COMPRESSIBLE.test(extension) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
+      if (zipped.size > 300) zipped.clear();
       if (!zipped.has(file)) {
         zipped.set(file, fs.promises.readFile(file).then((raw) => new Promise((ok, no) => zlib.gzip(raw, (err, out) => (err ? no(err) : ok(out))))));
       }
@@ -116,6 +121,13 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
       return send(res, 404, TYPES.html, NOT_FOUND);
     }
     return sendFile(req, res, file);
+  }
+
+  function serveEditor(req, res, rest, search) {
+    const found = editors.find(rest);
+    if (!found) return send(res, 404, TYPES.html, NO_EDITOR);
+    if (found.redirect) return send(res, 302, TYPES.txt, "", { location: found.redirect + search, "cache-control": "no-cache" });
+    return sendFile(req, res, found.file, { "cache-control": "public, max-age=31536000, immutable" });
   }
 
   /* ---------- what pages send ---------- */
@@ -259,6 +271,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     if (page && action && req.method === "POST") return answer(req, res, page, action);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, TYPES.txt, "", { allow: "GET, HEAD" });
     if (page) return servePage(req, res, page, slash ? rest : null);
+    if (pathname.startsWith("/editor/")) return serveEditor(req, res, pathname.slice(8), url.search);
     // The Scratch editor asks for its chunks at the root.
     const asset = pathname.startsWith("/chunks/") ? `/apps/scratch${pathname}` : pathname;
     const file = path.join(APPS_ROOT, path.normalize(asset).replace(/^\/apps\//, ""));
@@ -284,7 +297,8 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     }
   }, 3_600_000);
   cleaning.unref();
-  return { server, store };
+  server.on("close", () => editors.stop());
+  return { server, store, editors };
 }
 
 const APPS_ROOT = path.resolve(import.meta.dirname, "../apps") + path.sep;
