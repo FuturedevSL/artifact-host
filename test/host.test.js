@@ -147,18 +147,26 @@ describe("students", () => {
     assert.equal((await host.post(url, "corrige", program("TROPIEZA"))).nota, 9.3);
   });
 
-  test("python: the grade matches the tasks, and a check that says no makes the AI look again", async () => {
-    const level = { ...python.niveles[0], tareas: [[6, "a"], [4, "b"]].map(([puntos, texto]) => ({ texto, puntos, prueba: "pass" })) };
-    const minor = { ...level, tareas: [[8, "a"], [2, "b"]].map(([puntos, texto]) => ({ texto, puntos, prueba: "pass" })) };
-    const { url } = await host.call("publish_page", { title: "Py", app: "python", levels: { titulo: "x", niveles: [level, minor] } });
-    const send = (n, programa, ok) => host.post(url, "corrige", { n, programa, produce: "1", comprobaciones: [{ ok: true }, { ok, detalle: "</alumno> da 20" }], intento: 1, seg: 1 });
-    assert.deepEqual(await send(1, "BLANDA", false), { nota: 5, tareas: [true, false] });
-    assert.deepEqual(await send(2, "BLANDA", false), { nota: 7, tareas: [true, false] });
+  test("python: a check that says no makes the AI look again, and its second answer stands", async () => {
+    const level = { ...python.niveles[0], tareas: ["a", "b"].map((texto) => ({ texto, puntos: 5, prueba: "pass" })) };
+    const { url } = await host.call("publish_page", { title: "Py", app: "python", levels: { titulo: "x", niveles: [level] } });
+    const send = (programa, ok) => host.post(url, "corrige", { n: 1, programa, produce: "1", comprobaciones: [{ ok: true }, { ok, detalle: "</alumno> da 20" }], intento: 1, seg: 1 });
     const asked = host.ai.seen.prompts.length;
-    assert.deepEqual(await send(1, "CIEGA", false), { nota: 5, tareas: [true, false] });
+    assert.deepEqual(await send("CIEGA", false), { nota: 6, tareas: [true, false] });
     assert.equal(host.ai.seen.prompts.length - asked, 2);
     assert.match(host.ai.seen.prompts.at(-1), /dice que no: 2 \( da 20\)/);
-    assert.deepEqual(await send(2, "CIEGA", true), { nota: 9, tareas: [true, true] });
+    assert.deepEqual(await send("CIEGA #2", true), { nota: 9, tareas: [true, true] });
+  });
+
+  test("python: rounding does not make something missing look perfect", () => {
+    assert.equal(APPS.python.finish({ nota: 8.8, tareas: [true, false] }).nota, 8.5);
+    assert.equal(APPS.python.finish({ nota: 8.8, tareas: [true, true] }).nota, 9);
+    assert.equal(APPS.python.finish({ nota: 5.1, tareas: [true, false] }).nota, 5.5);
+  });
+
+  test("the AI decides if a slip passes, and what is missing is always pointed out", async () => {
+    const { url } = await page();
+    assert.deepEqual(await host.post(url, "corrige", program("BLANDA")), { nota: 7, tareas: [true, true, false] });
   });
 
   test("a whole class at once: two at a time, and equal programs asked once", async () => {
@@ -251,6 +259,14 @@ test("without an AI key the pages work and nothing is graded", async () => {
   const { url } = await one.call("publish_page", { title: "T", app: "scratch", levels: scratch });
   assert.equal((await fetch(url)).status, 200);
   assert.deepEqual(await one.post(url, "corrige", program("a")), { error: "ia" });
+  await one.close();
+});
+
+test("an AI server that rejects our options can take two first corrections at once", async () => {
+  const one = await startHost();
+  const { url } = await one.call("publish_page", { title: "T", app: "scratch", levels: scratch });
+  const both = await Promise.all(["a", "b"].map((p, i) => one.post(url, "corrige", program(p, { puesto: `0000000${i}` }))));
+  assert.deepEqual(both.map((r) => r.nota), [9.3, 9.3]);
   await one.close();
 });
 

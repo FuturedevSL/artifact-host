@@ -33,7 +33,7 @@ It installs Node 22 if needed, creates the `artifact-host` service and writes `/
 | `list_pages`, `get_page`, `delete_page` | Manage pages |
 | `list_submissions`, `delete_submissions` | Collect what students sent. Delete only after saving it elsewhere |
 | `get_levels_example` | Format of the levels of an app |
-| `test_grader` | Measure how well a model grades, and how long it takes |
+| `test_grader` | Measure how well a model grades (does it point out the mistake?), and how long it takes |
 | `host_status` | See if everything is ready |
 
 ## Safety

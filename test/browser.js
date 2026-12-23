@@ -56,11 +56,25 @@ async function scratch() {
   const good = await grade();
   check(/Funciona como el ejemplo/.test(good) && !/MODELO/.test(good) && await page.isVisible("#siguiente"), "scratch: a good program passes, with fixed sentences");
   await shot(page, "scratch");
+  const state = () => page.evaluate(() => ({ note: document.querySelector("#nota").className, tasks: [...document.querySelectorAll("#tareas details")].map((d) => d.className.trim()), step: document.querySelector("#pasos button").className }));
+  check(JSON.stringify(await state()) === JSON.stringify({ note: "perfecta", tasks: ["", "", ""], step: " perfecta" }), "scratch: perfect is green");
+  const own = (await page.evaluate(() => JSON.stringify(PRUEBA.estado().notas)));
+  check(own === '{"0":9.3}', "scratch: the best grade is kept");
   const [{ programa }] = (await host.call("list_submissions", { page_id: id })).submissions;
   check(/texto 1/.test(programa) && !/Hugo/.test(programa), "scratch: what the student types stays in the computer");
   await page.reload();
   await page.waitForFunction(() => globalThis.PRUEBA?.lista);
   check((await page.evaluate(() => PRUEBA.mio().Trineo.length)) === 2, "scratch: the work is still there after reloading");
+  // The fake AI looks for words, and Scratch replaces what students type: the answer is set here.
+  for (const [nota, name, sentence] of [[6, "casi", /te falta una cosa, en amarillo/], [4, "mal", /Arregla lo que está en rojo/]]) {
+    await page.route("**/api/corrige", (r) => r.fulfill({ json: { nota, tareas: [true, false, true] } }));
+    await put(right, [["event_whenkeypressed", "left arrow"], ["motion_changexby", nota]]);
+    const text = await grade();
+    const { note, tasks } = await state();
+    check(note === name && tasks.join() === `,${name},` && sentence.test(text) && /Te falta/.test(await page.textContent("#tareas")) && (await page.isVisible("#siguiente")) === (nota > 5), `scratch: a ${nota} shows what is missing`);
+    await shot(page, `scratch-${name}`);
+    await page.unroute("**/api/corrige");
+  }
   check(!problems.length, `scratch: no errors ${problems.join(" | ")}`);
 }
 
@@ -80,8 +94,12 @@ async function python() {
   await grade("Todavía no arranca");
   await put(`${levels.niveles[0].solucion}\n# MAL`);
   await grade("4 / 10");
-  check(await page.isHidden("#siguiente") && (await page.locator("#tareas .falta").count()) === 1, "python: a 4 does not pass and marks what is missing");
+  check(await page.isHidden("#siguiente") && (await page.locator("#tareas .mal").count()) === 1, "python: a 4 does not pass and marks what is missing");
   await shot(page, "python-4");
+  await put(`${levels.niveles[0].solucion}\n# BLANDA`);
+  await grade("7 / 10");
+  check(await page.isVisible("#siguiente") && (await page.locator("#tareas .casi").count()) === 1 && /Te falta/.test(await page.textContent("#tareas")), "python: a 7 passes and still shows what is missing");
+  await shot(page, "python-7");
   for (let i = 0; i < levels.niveles.length; i++) {
     await put(`${levels.niveles[i].solucion}\n`);
     await grade("9,5 / 10");
@@ -93,7 +111,7 @@ async function python() {
   await page.click("#ejecutar");
   await page.waitForFunction(() => /Bucle|parado/.test(document.getElementById("salida").textContent));
   const { submissions } = await host.call("list_submissions", { page_id: id });
-  check(submissions.length === levels.niveles.length + 2 && submissions[0].nota === null && /SyntaxError/.test(submissions[0].frase), "python: every try is stored, also the one that doesn't start");
+  check(submissions.length === levels.niveles.length + 3 && submissions[0].nota === null && /SyntaxError/.test(submissions[0].frase), "python: every try is stored, also the one that doesn't start");
   check(!submissions.some((s) => JSON.stringify(s).includes("MODELO")) && !/MODELO/.test(await page.textContent("body")), "python: the model's words are nowhere");
   check(!problems.length, `python: no errors ${problems.join(" | ")}`);
   const phone = await open(url, { width: 390, height: 800 });

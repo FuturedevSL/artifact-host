@@ -259,7 +259,7 @@ class Resultado {
 }
 function usa(prog, op) { const mira = z => Array.isArray(z) && (z[0] === op || z.some(mira)); return Object.values(prog).some(mira); }
 
-const PALABRAS = [[9, '¡Perfecto!'], [7, '¡Bien hecho!'], [5.01, 'Aprobado, puedes hacerlo mejor'], [0, 'Todavía no es válido']];
+const PALABRAS = [[9, '¡Perfecto!'], [7, '¡Bien hecho!'], [5.01, '¡Aprobado!'], [0, 'Todavía no es válido']];
 const palabra = n => PALABRAS.find(p => n >= p[0])[1];
 const aprueba = n => n > 5;
 /* Corrige sin Claude: ejecuta el programa con las pruebas de cada tarea. */

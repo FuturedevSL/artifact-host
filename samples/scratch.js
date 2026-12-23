@@ -12,6 +12,7 @@ globalThis.NIVELES = {
       solucion: { Trineo: [[['event_whenkeypressed', 'right arrow'], ['motion_changexby', 10]], [['event_whenkeypressed', 'left arrow'], ['motion_changexby', -10]]] },
       malos: {
         'otra vía: mover -10 pasos': { aprueba: true, programa: { Trineo: [[['event_whenkeypressed', 'right arrow'], ['motion_changexby', 10]], [['event_whenkeypressed', 'left arrow'], ['motion_movesteps', -10]]] } },
+        'las dos flechas van a la derecha': { aprueba: false, programa: { Trineo: [[['event_whenkeypressed', 'right arrow'], ['motion_changexby', 10]], [['event_whenkeypressed', 'left arrow'], ['motion_changexby', 10]]] } },
         'las dos flechas suben': { aprueba: false, programa: { Trineo: [[['event_whenkeypressed', 'right arrow'], ['motion_changeyby', 10]], [['event_whenkeypressed', 'left arrow'], ['motion_changeyby', 10]]] } }
       },
       tareas: [

@@ -93,9 +93,6 @@ ${sent.sueltos ? `Bloques sueltos, que no se ejecutan:\n${fence(sent.sueltos)}` 
   }),
 };
 
-/** A task worth 40 % of the points or more: without it, the main thing is missing. */
-const isMain = (level, i) => level.tareas[i].puntos >= 0.4 * level.tareas.reduce((sum, t) => sum + (t.puntos || 0), 0);
-
 /** Identifies a program and the checks it goes through. See samples/build-python-results.js. */
 export const resultKey = (level, programa) => crypto.createHash("sha256").update(JSON.stringify([programa, level.tareas.map((t) => t.prueba)])).digest("hex").slice(0, 16);
 
@@ -130,7 +127,7 @@ NIVEL: ${level.titulo}
 QUÉ SE PIDE: ${level.pide}
 LO QUE SE PRACTICA: ${level.idea}
 TIENE QUE CUMPLIR:
-${level.tareas.map((t, i) => `${i + 1}. ${t.texto}${isMain(level, i) ? " (principal)" : ""}`).join("\n")}
+${level.tareas.map((t, i) => `${i + 1}. ${t.texto}`).join("\n")}
 
 CÓDIGO DEL PRINCIPIO, que ya venía puesto:
 ${level.inicial}
@@ -143,7 +140,7 @@ Cómo corregir, de 0 a 10, con medios puntos:
 - Que funcione no basta: si escribe el resultado a mano o se salta lo que se practica, 5 o menos, y marca false lo que no ha hecho de verdad.
 - No exijas nada que la solución esperada tampoco haga.
 - Decide primero las tareas, una a una. Marca false la que no se cumpla siempre: también si solo sale bien con estos datos o el resultado no es el correcto.
-- Después, la nota sale de las tareas. 9 a 10: cumple todas. 6 a 8: solo falla alguna que no es principal. 5 o menos: falla una principal.
+- Después, la nota. 9 a 10: cumple todas. 6 a 8: resuelve lo principal con algún despiste o fallo menor. 5 o menos: falta algo principal.
 - Si bajas la nota por algo, esa tarea va con false.
 Responde solo con este JSON: {"pasos": "lo que hace el programa, en una o dos frases", "tareas": [${passes(level)}], "nota": número de 0 a 10}
 
@@ -165,11 +162,11 @@ ${fence(sent.comprobaciones.map((c, i) => `${i + 1}: ${c.ok ? "sí" : `no${c.det
     if (verdict.tareas.every(Boolean) && verdict.nota < 9) return "Has marcado todas las tareas como cumplidas, pero la nota dice que algo falla. Míralo otra vez: si falla algo, marca esa tarea con false.";
     return "";
   },
-  // The AI decides which tasks are done; a grade over 5 can't go with a main one missing.
-  finish(verdict, level) {
+  finish(verdict) {
+    // Rounding must not turn a fail into a pass, nor something missing into a 9, which the page shows as perfect.
     const half = Math.round(verdict.nota * 2) / 2;
-    const missing = verdict.tareas.some((done, i) => !done && isMain(level, i));
-    return { ...verdict, nota: missing ? Math.min(5, half) : verdict.nota > 5 ? Math.max(5.5, half) : half };
+    const nota = verdict.nota > 5 ? Math.max(5.5, half) : half;
+    return { ...verdict, nota: verdict.tareas.every(Boolean) ? nota : Math.min(8.5, nota) };
   },
   cases: (levels, results = {}) => levels.niveles.flatMap((level, i) => {
     // Python only runs in the browser. What the samples produce is stored; for other levels the AI judges from the code alone.
