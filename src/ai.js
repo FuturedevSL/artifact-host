@@ -1,12 +1,13 @@
 // Talks to an OpenAI-compatible server. Only { nota, tareas } leaves this file: the model may have
 // no content filter and the readers are children, so its free text is never returned.
 export class Ai {
-  constructor({ url, key, model, timeoutSeconds, extra }) {
+  constructor({ url, key, model, timeoutSeconds, extra, retryMs = 1500 }) {
     this.url = url.replace(/\/+$/, "");
     this.key = key;
     this.model = model;
     this.timeoutMs = timeoutSeconds * 1000;
     this.extra = extra;
+    this.retryMs = retryMs;
   }
 
   get configured() {
@@ -24,12 +25,24 @@ export class Ai {
   }
 
   async #ask(prompt, model) {
-    const send = (extra) => fetch(`${this.url}/chat/completions`, {
+    const once = (extra) => fetch(`${this.url}/chat/completions`, {
       method: "POST",
       headers: this.#headers(),
       signal: AbortSignal.timeout(this.timeoutMs),
       body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0, max_tokens: 1500, stream: true, ...extra }),
     });
+    // A server that is briefly down answers at once with a 5xx or cuts the connection. A timeout is not retried: it already waited.
+    const send = async (extra) => {
+      try {
+        const reply = await once(extra);
+        if (reply.status < 500) return reply;
+        await reply.body?.cancel();
+      } catch (err) {
+        if (err.name === "TimeoutError") throw err;
+      }
+      await new Promise((ok) => setTimeout(ok, this.retryMs));
+      return once(extra);
+    };
     let reply = await send(this.extra);
     if ((reply.status === 400 || reply.status === 422) && Object.keys(this.extra).length) {
       // Some servers reject options they don't know.
@@ -63,14 +76,18 @@ export class Ai {
     return text;
   }
 
-  /** Asks again once when the answer can't be read or contradicts itself. */
-  async grade(prompt, taskCount, model = this.model) {
+  /**
+   * Asks again once when the answer can't be read, contradicts itself, or `doubt` (verdict => question or "")
+   * finds something to look at again. The AI has the last word: its second answer stands.
+   */
+  async grade(prompt, taskCount, { model = this.model, doubt = () => "" } = {}) {
     if (!this.configured) throw new Error("AI_KEY is not set");
-    for (const extra of ["", "\nRevisa que la nota y las tareas digan lo mismo."]) {
-      const verdict = readVerdict(await this.#ask(prompt + extra, model), taskCount);
-      if (verdict) return verdict;
-    }
-    throw new Error("the AI does not give a valid answer");
+    const first = readVerdict(await this.#ask(prompt, model), taskCount);
+    const question = first ? doubt(first) : "Revisa que la nota y las tareas digan lo mismo.";
+    if (!question) return first;
+    const verdict = readVerdict(await this.#ask(`${prompt}\n${question}`, model), taskCount) || first;
+    if (!verdict) throw new Error("the AI does not give a valid answer");
+    return verdict;
   }
 }
 

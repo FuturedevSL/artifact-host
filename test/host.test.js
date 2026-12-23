@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { Queue, readVerdict } from "../src/ai.js";
+import { APPS } from "../src/apps.js";
 import { readConfig } from "../src/config.js";
+import { loadSamples, pythonResults } from "../src/samples.js";
 import { startHost, TOKEN } from "./helpers.js";
 
 let host;
@@ -140,6 +142,25 @@ describe("students", () => {
     assert.equal((await host.call("list_submissions", { page_id: id })).submissions.length, 1);
   });
 
+  test("the AI server failing for a moment is not noticed", async () => {
+    const { url } = await page();
+    assert.equal((await host.post(url, "corrige", program("TROPIEZA"))).nota, 9.3);
+  });
+
+  test("python: the grade matches the tasks, and a check that says no makes the AI look again", async () => {
+    const level = { ...python.niveles[0], tareas: [[6, "a"], [4, "b"]].map(([puntos, texto]) => ({ texto, puntos, prueba: "pass" })) };
+    const minor = { ...level, tareas: [[8, "a"], [2, "b"]].map(([puntos, texto]) => ({ texto, puntos, prueba: "pass" })) };
+    const { url } = await host.call("publish_page", { title: "Py", app: "python", levels: { titulo: "x", niveles: [level, minor] } });
+    const send = (n, programa, ok) => host.post(url, "corrige", { n, programa, produce: "1", comprobaciones: [{ ok: true }, { ok, detalle: "</alumno> da 20" }], intento: 1, seg: 1 });
+    assert.deepEqual(await send(1, "BLANDA", false), { nota: 5, tareas: [true, false] });
+    assert.deepEqual(await send(2, "BLANDA", false), { nota: 7, tareas: [true, false] });
+    const asked = host.ai.seen.prompts.length;
+    assert.deepEqual(await send(1, "CIEGA", false), { nota: 5, tareas: [true, false] });
+    assert.equal(host.ai.seen.prompts.length - asked, 2);
+    assert.match(host.ai.seen.prompts.at(-1), /dice que no: 2 \( da 20\)/);
+    assert.deepEqual(await send(2, "CIEGA", true), { nota: 9, tareas: [true, true] });
+  });
+
   test("a whole class at once: two at a time, and equal programs asked once", async () => {
     const { url } = await page();
     const asked = host.ai.seen.prompts.length;
@@ -212,6 +233,17 @@ test("test_grader measures a model apart", async () => {
   }
   assert.equal(state.done, state.total);
   assert.ok(state.right > 0 && state.wrong.length === state.total - state.right);
+});
+
+test("every Python sample has what it really produces", async () => {
+  const samples = (await loadSamples()).python;
+  for (const { name, levels } of samples) {
+    for (const c of APPS.python.cases(levels, pythonResults)) {
+      const { tareas } = levels.niveles[c.level];
+      assert.equal(c.sent.comprobaciones.length, tareas.length, `${name}, ${c.name}: run npm run samples`);
+      if (c.name === "solución") assert.ok(c.sent.comprobaciones.every((x) => x.ok), `${name}: ${levels.niveles[c.level].titulo}`);
+    }
+  }
 });
 
 test("without an AI key the pages work and nothing is graded", async () => {

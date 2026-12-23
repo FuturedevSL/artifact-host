@@ -1,5 +1,6 @@
 // The built-in level apps. Each one knows how to check its levels, what the browser may send and
 // how to ask the AI. Field names in Spanish are the project's submission format.
+import crypto from "node:crypto";
 import path from "node:path";
 import "../apps/scratch/motor.js";
 import "../apps/scratch/proyecto.js";
@@ -78,6 +79,7 @@ ${fence(sent.programa)}
 ${sent.sueltos ? `Bloques sueltos, que no se ejecutan:\n${fence(sent.sueltos)}` : ""}
 </alumno>`;
   },
+  doubt: () => "",
   finish: (verdict) => verdict,
   /** What test_grader sends to the AI: programs that must pass and programs that must not. */
   cases: (levels) => levels.niveles.flatMap((level, i) => {
@@ -90,6 +92,12 @@ ${sent.sueltos ? `Bloques sueltos, que no se ejecutan:\n${fence(sent.sueltos)}` 
     ];
   }),
 };
+
+/** A task worth 40 % of the points or more: without it, the main thing is missing. */
+const isMain = (level, i) => level.tareas[i].puntos >= 0.4 * level.tareas.reduce((sum, t) => sum + (t.puntos || 0), 0);
+
+/** Identifies a program and the checks it goes through. See samples/build-python-results.js. */
+export const resultKey = (level, programa) => crypto.createHash("sha256").update(JSON.stringify([programa, level.tareas.map((t) => t.prueba)])).digest("hex").slice(0, 16);
 
 const python = {
   dir: path.join(APPS_DIR, "python"),
@@ -122,7 +130,7 @@ NIVEL: ${level.titulo}
 QUÉ SE PIDE: ${level.pide}
 LO QUE SE PRACTICA: ${level.idea}
 TIENE QUE CUMPLIR:
-${level.tareas.map((t, i) => `${i + 1}. ${t.texto}`).join("\n")}
+${level.tareas.map((t, i) => `${i + 1}. ${t.texto}${isMain(level, i) ? " (principal)" : ""}`).join("\n")}
 
 CÓDIGO DEL PRINCIPIO, que ya venía puesto:
 ${level.inicial}
@@ -134,7 +142,9 @@ Cómo corregir, de 0 a 10, con medios puntos:
 - Otro camino que resuelve lo que se pide vale igual que la esperada. No bajes nota por nombres, estilo, espacios ni textos distintos.
 - Que funcione no basta: si escribe el resultado a mano o se salta lo que se practica, 5 o menos, y marca false lo que no ha hecho de verdad.
 - No exijas nada que la solución esperada tampoco haga.
-- 9 a 10: cumple todo. 6 a 8: resuelve lo principal con algún fallo menor. 5 o menos: falta algo principal.
+- Decide primero las tareas, una a una. Marca false la que no se cumpla siempre: también si solo sale bien con estos datos o el resultado no es el correcto.
+- Después, la nota sale de las tareas. 9 a 10: cumple todas. 6 a 8: solo falla alguna que no es principal. 5 o menos: falla una principal.
+- Si bajas la nota por algo, esa tarea va con false.
 Responde solo con este JSON: {"pasos": "lo que hace el programa, en una o dos frases", "tareas": [${passes(level)}], "nota": número de 0 a 10}
 
 ${DATA_NOTE} Este es su programa:
@@ -149,10 +159,21 @@ Comprobaciones automáticas (orientan, pueden equivocarse, no deciden):
 <alumno>
 ${fence(sent.comprobaciones.map((c, i) => `${i + 1}: ${c.ok ? "sí" : `no${c.detalle ? ` (${c.detalle})` : ""}`}`).join("; "))}
 </alumno>`,
-  finish: (verdict) => ({ ...verdict, nota: verdict.nota > 5 ? Math.max(5.5, Math.round(verdict.nota * 2) / 2) : Math.round(verdict.nota * 2) / 2 }),
-  cases: (levels) => levels.niveles.flatMap((level, i) => {
-    // Python only runs in the browser, so here the AI judges from the code alone.
-    const say = (programa) => ({ programa, produce: "(sin datos)", comprobaciones: [] });
+  doubt(verdict, level, sent) {
+    const missed = sent.comprobaciones.flatMap((c, i) => (!c.ok && verdict.tareas[i] ? [`${i + 1}${c.detalle ? ` (${fence(c.detalle)})` : ""}`] : []));
+    if (missed.length) return `Has dado por cumplidas estas tareas, pero su comprobación automática dice que no: ${missed.join("; ")}. Puede equivocarse. Sigue el programa otra vez, paso a paso, y decide tú.`;
+    if (verdict.tareas.every(Boolean) && verdict.nota < 9) return "Has marcado todas las tareas como cumplidas, pero la nota dice que algo falla. Míralo otra vez: si falla algo, marca esa tarea con false.";
+    return "";
+  },
+  // The AI decides which tasks are done; a grade over 5 can't go with a main one missing.
+  finish(verdict, level) {
+    const half = Math.round(verdict.nota * 2) / 2;
+    const missing = verdict.tareas.some((done, i) => !done && isMain(level, i));
+    return { ...verdict, nota: missing ? Math.min(5, half) : verdict.nota > 5 ? Math.max(5.5, half) : half };
+  },
+  cases: (levels, results = {}) => levels.niveles.flatMap((level, i) => {
+    // Python only runs in the browser. What the samples produce is stored; for other levels the AI judges from the code alone.
+    const say = (programa) => ({ programa, ...(results[resultKey(level, programa)] ?? { produce: "(sin datos)", comprobaciones: [] }) });
     return [
       { level: i, name: "solución", pass: true, sent: say(level.solucion) },
       { level: i, name: "sin tocar", pass: false, sent: say(level.inicial) },

@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import { APPS } from "./apps.js";
-import { loadSamples } from "./samples.js";
+import { loadSamples, pythonResults } from "./samples.js";
 import { checkPath, newPageId, UserError } from "./store.js";
 import { uploadLink } from "./uploads.js";
 
@@ -64,8 +64,8 @@ export function createMcpHandler({ config, store, ai, queue, today }) {
       const started = Date.now();
       const row = { nivel: c.level.titulo, caso: c.name, debe_pasar: c.pass };
       try {
-        const verdict = app.finish(await ai.grade(app.prompt(c.level, c.sent), c.level.tareas.length, model));
-        Object.assign(row, { nota: verdict.nota, acierta: verdict.nota > 5 === c.pass });
+        const verdict = app.finish(await ai.grade(app.prompt(c.level, c.sent), c.level.tareas.length, { model, doubt: (v) => app.doubt(v, c.level, c.sent) }), c.level);
+        Object.assign(row, { nota: verdict.nota, tareas: verdict.tareas, acierta: verdict.nota > 5 === c.pass });
       } catch (err) {
         Object.assign(row, { error: err.message, acierta: false });
       }
@@ -81,6 +81,8 @@ export function createMcpHandler({ config, store, ai, queue, today }) {
       wrong: test.rows.filter((r) => !r.acierta), ...(test.failure ? { failure: test.failure } : {}),
     };
   }
+
+  const samples = loadSamples();
 
   function build() {
     const server = new McpServer({ name: "artifact-host", version: "0.1.0" }, { instructions: INSTRUCTIONS });
@@ -186,15 +188,13 @@ export function createMcpHandler({ config, store, ai, queue, today }) {
       if (page && !page.levels) throw new UserError("That page has no levels");
       const kind = page ? page.app : app;
       const sets = page ? [page.levels] : (await samples)[kind].map((s) => s.levels);
-      const cases = sets.flatMap((levels) => APPS[kind].cases(levels).map((c) => ({ ...c, level: levels.niveles[c.level] })));
+      const cases = sets.flatMap((levels) => APPS[kind].cases(levels, pythonResults).map((c) => ({ ...c, level: levels.niveles[c.level] })));
       test = { running: true, model: model || ai.model, app: kind, total: cases.length, rows: [] };
       runTest(cases, APPS[kind], test.model).catch((err) => { test.failure = err.message; }).finally(() => { test.running = false; });
       return testState();
     });
     return server;
   }
-
-  const samples = loadSamples();
 
   // Stateless: a server per request, so a restart never leaves a client with a dead session.
   return async (req, res) => {
