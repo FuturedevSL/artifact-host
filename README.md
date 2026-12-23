@@ -53,9 +53,25 @@ The last level can be the project of the class, with a star instead of a number 
 
 `npm run check -- <niveles.js> <folder>` tries every step of a star level on a local host and leaves screenshots of the student's page and the projector (needs Playwright). In Python, `entradas` in a step are the answers for `input()`.
 
+## Pages that ask the AI
+
+A page of your own decides what it asks the AI, with `ai_requests` in `publish_page`. For example, to show children how a language model picks the next word:
+
+```json
+{ "siguiente": { "prompt": "Escribe solo la palabra que sigue: {frase}", "times": 20, "temperature": 1 },
+  "comprueba": { "prompt": "¿El correo dice a qué hora acaba? Contesta sí o no.\n{correo}", "options": ["sí", "no"], "max_chars": 4000 } }
+```
+
+The page sends `POST api/ia` with `{"puesto", "pedido": "siguiente", "campos": {"frase": "Érase una"}}` and gets how many times each answer came up.
+
+- The question stays in the server. The browser only chooses one by name and fills in its gaps, so the link is not a free chat with the AI.
+- The student only sees the `options` of the page or, without them, words of the list in `src/words.js`. Any other answer is counted as `otras`, and what it said never leaves the server.
+- What the student writes is not stored or logged. It does reach your AI server.
+- 200 questions a day per computer. Each one counts as one correction in the daily limit of the host, even if it is asked 20 times. The same question is asked only once a day.
+
 ## Safety
 
-- The AI key stays in the server. The model may have no content filter, so students see only the grade, which tasks fail and fixed sentences; its text is discarded.
+- The AI key stays in the server. The model may have no content filter, so students see only the grade, which tasks fail, fixed sentences and, in pages that ask the AI, answers of a fixed list; its text is discarded.
 - A submission has the program, the grade, times and a random code of the computer. No names, no accounts, no IP addresses. In Scratch, what a student types by hand is replaced before leaving the computer; in Python the program is stored as written.
 - Pages can't load anything from other sites or send anything to them.
 - Whoever has a page's link can open it. Whoever has the MCP token can do everything.

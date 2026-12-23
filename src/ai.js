@@ -1,5 +1,7 @@
-// Talks to an OpenAI-compatible server. Only { nota, tareas } leaves this file: the model may have
-// no content filter and the readers are children, so its free text is never returned.
+// Talks to an OpenAI-compatible server. Only { nota, tareas } and counts of answers from a fixed list leave this file:
+// the model may have no content filter and the readers are children, so its free text is never returned.
+import { countAnswers, readAnswer } from "./words.js";
+
 export class Ai {
   constructor({ url, key, model, maxSeconds, extra, retryMs = 1500 }) {
     this.url = url.replace(/\/+$/, "");
@@ -24,12 +26,12 @@ export class Ai {
     return (await reply.json()).data.map((m) => m.id);
   }
 
-  async #ask(prompt, model, signal) {
+  async #ask(prompt, model, signal, options = {}) {
     const once = (extra) => fetch(`${this.url}/chat/completions`, {
       method: "POST",
       headers: this.#headers(),
       signal,
-      body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0, max_tokens: 1500, stream: true, ...extra }),
+      body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0, max_tokens: 1500, stream: true, ...options, ...extra }),
     });
     // A server that is briefly down answers at once with a 5xx or cuts the connection. It can be asked again while there is time left.
     const send = async (extra) => {
@@ -96,6 +98,28 @@ export class Ai {
     const verdict = readVerdict(again, taskCount) || first;
     if (!verdict) throw new Error("the AI does not give a valid answer");
     return verdict;
+  }
+
+  /** Asks the same thing several times and counts the answers of the list. If time runs out, half of them are enough. */
+  async count(prompt, { times, temperature, options }, atOnce = 5) {
+    if (!this.configured) throw new Error("AI_KEY is not set");
+    const signal = AbortSignal.timeout(this.maxMs);
+    const answers = [];
+    let left = times;
+    let failure;
+    const ask = async () => {
+      while (left-- > 0 && !failure) {
+        try {
+          const answer = readAnswer(await this.#ask(prompt, this.model, signal, { temperature, max_tokens: 40 }), options);
+          if (answer !== null) answers.push(answer);
+        } catch (err) {
+          failure = err;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: atOnce }, ask));
+    if (!answers.length || answers.length < times / 2) throw failure ?? new Error("the AI does not give a valid answer");
+    return countAnswers(answers);
   }
 }
 
