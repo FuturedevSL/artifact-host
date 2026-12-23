@@ -142,7 +142,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     }
     if (!ai.configured) throw "ia";
     const key = digest(JSON.stringify([page.id, body.n, level, app.cacheKey(sent)])).toString("hex");
-    const verdict = app.finish(await queue.run(key, () => ai.grade(app.prompt(level, sent), level.tareas.length)));
+    const verdict = app.finish(await queue.run(key, () => ai.grade(app.prompt(level, sent), level.tareas.length, { doubt: (v) => app.doubt(v, level, sent) })), level);
     store.addSubmission({
       ...common, nota: verdict.nota, ok: verdict.nota > 5, fallos: level.tareas.filter((_t, i) => !verdict.tareas[i]).map((t) => t.texto), modelo: ai.model,
       ...own, tardo: Math.round((Date.now() - started) / 100) / 10,

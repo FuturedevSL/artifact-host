@@ -4,6 +4,9 @@ import path from "node:path";
 
 const DIR = path.resolve(import.meta.dirname, "../samples");
 
+/** What each Python sample really prints or draws, and its checks. Written by samples/build-python-results.js. */
+export const pythonResults = JSON.parse(fs.readFileSync(path.join(DIR, "python-results.json"), "utf8"));
+
 export async function loadSamples() {
   globalThis.CLASES = {};
   await import("../samples/scratch.js");

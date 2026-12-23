@@ -21,6 +21,7 @@ export async function startHost({ dataDir = fs.mkdtempSync(path.join(os.tmpdir()
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const config = readConfig({ PUBLIC_URL: base, MCP_TOKEN: TOKEN, AI_URL: ai.url, AI_KEY: aiKey, AI_MODEL: "fake", DATA_DIR: dataDir, ...env });
+  config.ai.retryMs = 10;
   const { server, store } = createHost(config, { gradeWaitMs: 0, ...options });
   await new Promise((ok) => server.listen(port, "127.0.0.1", ok));
   const client = new Client({ name: "test", version: "1" });

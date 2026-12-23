@@ -1,0 +1,857 @@
+{
+ "0aa974cf5dd82312": {
+  "produce": "{\"escribe\":\"125\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "950ade262f1a8cca": {
+  "produce": "{\"escribe\":\"0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "tiene que salir 125"
+   },
+   {
+    "ok": false,
+    "detalle": "con {\"a\": 7, \"b\": 8} tiene que salir 15"
+   }
+  ]
+ },
+ "2bf490f1ad75024a": {
+  "produce": "{\"escribe\":\"125\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "con {\"a\": 7, \"b\": 8} tiene que salir 15"
+   }
+  ]
+ },
+ "a414b5d30a7b580c": {
+  "produce": "{\"escribe\":\"lapiz\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "6a946e80f3e35f38": {
+  "produce": "{\"escribe\":\"None\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "devuelve None"
+   },
+   {
+    "ok": false,
+    "detalle": "falla si el más barato es el primero o el último"
+   }
+  ]
+ },
+ "f8cf5f5a4598d7b5": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "falla si el más barato es el primero o el último"
+   }
+  ]
+ },
+ "8d168228b33c969e": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "devuelve 0.5"
+   },
+   {
+    "ok": false,
+    "detalle": "falla si el más barato es el primero o el último"
+   }
+  ]
+ },
+ "17d24950fcac5aed": {
+  "produce": "{\"escribe\":\"tornillo 20.0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "5ef282846506f59c": {
+  "produce": "{\"escribe\":\"tornillo 0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "AttributeError: 'Producto' object has no attribute 'precio'"
+   },
+   {
+    "ok": false,
+    "detalle": "con precio 2 y cantidad 3 tiene que dar 6 y da 0"
+   }
+  ]
+ },
+ "0ab87e91005faa69": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "con precio 2 y cantidad 3 tiene que dar 6 y da 20"
+   }
+  ]
+ },
+ "958b2701e810f684": {
+  "produce": "{\"escribe\":\"True 6\\nFalse 6\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "76dddc22a0dcb186": {
+  "produce": "{\"escribe\":\"None 6\\nNone -44\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "tiene que devolver True"
+   },
+   {
+    "ok": false,
+    "detalle": "tiene que devolver False"
+   },
+   {
+    "ok": false,
+    "detalle": "vender los 3 que quedan tiene que valer"
+   }
+  ]
+ },
+ "53b614a7a63f9e3d": {
+  "produce": "{\"escribe\":\"2 56.0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "2ab14ffe050914a1": {
+  "produce": "{\"escribe\":\"0 0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "la lista sigue vacía"
+   },
+   {
+    "ok": false,
+    "detalle": "tiene que dar 16 y da 0"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "8553688df5b094c5": {
+  "produce": "{\"escribe\":\"[298.15, 373.15, 0.0, 273.15]\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "c2829e423e8f39db": {
+  "produce": "{\"escribe\":\"[]\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "el primero tiene que ser 298,15"
+   },
+   {
+    "ok": false,
+    "detalle": "tienen que quedar 4 valores"
+   },
+   {
+    "ok": false,
+    "detalle": "falta la comprensión"
+   }
+  ]
+ },
+ "7a8e3aa07cf9eba0": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "tienen que quedar 4 valores"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "9ff50bc2787a54b0": {
+  "produce": "{\"escribe\":\"18.015\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "5451ff0df25931e3": {
+  "produce": "{\"escribe\":\"0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "da 0"
+   },
+   {
+    "ok": false,
+    "detalle": "da 0"
+   }
+  ]
+ },
+ "8162645951e1897f": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "da 18.015"
+   }
+  ]
+ },
+ "b5606b07b2f54a53": {
+  "produce": "{\"escribe\":\"4\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "eb86ef6b71548b8a": {
+  "produce": "{\"escribe\":\"0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "da 0"
+   },
+   {
+    "ok": false,
+    "detalle": "con 800 y 100, tras 3 semividas quedan justo 100, que no es menos: tiene que dar 4 y da 0"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "245187cb7b4c6f45": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "da 10"
+   },
+   {
+    "ok": false,
+    "detalle": "con 800 y 100, tras 3 semividas quedan justo 100, que no es menos: tiene que dar 4 y da 10"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "50c437d07df479a1": {
+  "produce": "{\"escribe\":\"10.0 0.18257418583505472\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "96aa446290ea6742": {
+  "produce": "{\"escribe\":\"10.0 0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "con [2,4,4,4,5,5,7,9] tiene que dar 2,138 y da 0.0000"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "7c700559ef5da681": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "con [2,4,4,4,5,5,7,9] tiene que dar 2,138 y da 2.0000"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "b23a481d64f4efe3": {
+  "produce": "{\"escribe\":\"2.0\\n0.5\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "035f3c02245e4545": {
+  "produce": "{\"escribe\":\"0\\n0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "da 0"
+   },
+   {
+    "ok": false,
+    "detalle": "tiene que dar 0,5 y da 0"
+   },
+   {
+    "ok": false,
+    "detalle": "tras dos diluciones no cuadra"
+   }
+  ]
+ },
+ "e4f64f69a61d69d9": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":-160,\"y\":0,\"r\":60,\"c\":\"hotpink\"},{\"t\":\"d\",\"x\":-80,\"y\":0,\"r\":60,\"c\":\"gold\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":60,\"c\":\"teal\"},{\"t\":\"d\",\"x\":80,\"y\":0,\"r\":60,\"c\":\"orangered\"},{\"t\":\"d\",\"x\":160,\"y\":0,\"r\":60,\"c\":\"purple\"}],\"cosas_dibujadas\":5}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "2b1b415c14606997": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":-160,\"y\":0,\"r\":60,\"c\":\"hotpink\"}],\"cosas_dibujadas\":1}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "faltan colores"
+   },
+   {
+    "ok": false,
+    "detalle": "hay bolas en el mismo sitio"
+   },
+   {
+    "ok": false,
+    "detalle": "con otra lista no salen sus colores"
+   }
+  ]
+ },
+ "6360acac849db87c": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":60,\"c\":\"hotpink\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":60,\"c\":\"gold\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":60,\"c\":\"teal\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":60,\"c\":\"orangered\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":60,\"c\":\"purple\"}],\"cosas_dibujadas\":5}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "hay bolas en el mismo sitio"
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "3badb423ac838fe2": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"bg\",\"c\":\"midnightblue\"},{\"t\":\"l\",\"x0\":-130,\"y0\":90,\"x1\":-90,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-90,\"y0\":90,\"x1\":-130,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-130,\"y0\":90,\"x1\":-110,\"y1\":55.35898384862246,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-110,\"y0\":55.35898384862246,\"x1\":-130,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-130,\"y0\":90,\"x1\":-150.00000000000003,\"y1\":55.35898384862246,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-150.00000000000003,\"y0\":55.35898384862246,\"x1\":-130,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-130,\"y0\":90,\"x1\":-170,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-170,\"y0\":90,\"x1\":-130,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-130,\"y0\":90,\"x1\":-150,\"y1\":124.64101615137756,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-150,\"y0\":124.64101615137756,\"x1\":-130,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-130,\"y0\":90,\"x1\":-110,\"y1\":124.64101615137754,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-110,\"y0\":124.64101615137754,\"x1\":-130,\"y1\":90,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":100,\"y0\":60,\"x1\":180,\"y1\":60,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":180,\"y0\":60,\"x1\":100,\"y1\":60,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":100,\"y0\":60,\"x1\":140,\"y1\":-9.282032302755084,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":140,\"y0\":-9.282032302755084,\"x1\":100,\"y1\":60,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":100,\"y0\":60,\"x1\":59.999999999999964,\"y1\":-9.282032302755084,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":59.999999999999964,\"y0\":-9.282032302755084,\"x1\":100,\"y1\":60,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":100,\"y0\":60,\"x1\":20,\"y1\":60.00000000000001,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":20,\"y0\":60.00000000000001,\"x1\":100,\"y1\":60,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":100,\"y0\":60,\"x1\":60.000000000000014,\"y1\":129.2820323027551,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":60.000000000000014,\"y0\":129.2820323027551,\"x1\":100,\"y1\":60.000000000000014,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":100,\"y0\":60.000000000000014,\"x1\":140,\"y1\":129.2820323027551,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":140,\"y0\":129.2820323027551,\"x1\":100,\"y1\":60.00000000000003,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-40,\"y0\":-110,\"x1\":20,\"y1\":-110,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":20,\"y0\":-110,\"x1\":-40,\"y1\":-110,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-40,\"y0\":-110,\"x1\":-9.999999999999993,\"y1\":-161.96152422706632,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-9.999999999999993,\"y0\":-161.96152422706632,\"x1\":-40,\"y1\":-110,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-40,\"y0\":-110,\"x1\":-70.00000000000003,\"y1\":-161.96152422706632,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-70.00000000000003,\"y0\":-161.96152422706632,\"x1\":-40,\"y1\":-110.00000000000001,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-40,\"y0\":-110.00000000000001,\"x1\":-100,\"y1\":-110,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-100,\"y0\":-110,\"x1\":-40,\"y1\":-110.00000000000001,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-40,\"y0\":-110.00000000000001,\"x1\":-69.99999999999999,\"y1\":-58.038475772933694,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-69.99999999999999,\"y0\":-58.038475772933694,\"x1\":-40,\"y1\":-110.00000000000001,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-40,\"y0\":-110.00000000000001,\"x1\":-9.999999999999993,\"y1\":-58.0384757729337,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-9.999999999999993,\"y0\":-58.0384757729337,\"x1\":-40,\"y1\":-110.00000000000001,\"c\":\"white\",\"w\":3}],\"cosas_dibujadas\":37}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "c3a9e0c65c19169a": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"bg\",\"c\":\"midnightblue\"},{\"t\":\"l\",\"x0\":0,\"y0\":0,\"x1\":40,\"y1\":0,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":40,\"y0\":0,\"x1\":0,\"y1\":0,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":0,\"y0\":0,\"x1\":20.000000000000004,\"y1\":-34.64101615137754,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":20.000000000000004,\"y0\":-34.64101615137754,\"x1\":0,\"y1\":0,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":0,\"y0\":0,\"x1\":-20.000000000000018,\"y1\":-34.64101615137754,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-20.000000000000018,\"y0\":-34.64101615137754,\"x1\":0,\"y1\":0,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":0,\"y0\":0,\"x1\":-40,\"y1\":4.898587196589413e-15,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-40,\"y0\":4.898587196589413e-15,\"x1\":0,\"y1\":0,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":0,\"y0\":0,\"x1\":-19.999999999999993,\"y1\":34.64101615137755,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":-19.999999999999993,\"y0\":34.64101615137755,\"x1\":0,\"y1\":0,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":0,\"y0\":0,\"x1\":20.000000000000004,\"y1\":34.64101615137754,\"c\":\"white\",\"w\":3},{\"t\":\"l\",\"x0\":20.000000000000004,\"y0\":34.64101615137754,\"x1\":0,\"y1\":0,\"c\":\"white\",\"w\":3}],\"cosas_dibujadas\":13}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "veo menos de 3 copos"
+   },
+   {
+    "ok": false,
+    "detalle": "todos los copos miden lo mismo"
+   },
+   {
+    "ok": false,
+    "detalle": "usa la función copo"
+   }
+  ]
+ },
+ "973216d1be93cb6c": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":-175,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-125,\"y\":0,\"r\":40,\"c\":\"green\"},{\"t\":\"d\",\"x\":-75,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-25,\"y\":0,\"r\":40,\"c\":\"green\"},{\"t\":\"d\",\"x\":25,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":75,\"y\":0,\"r\":40,\"c\":\"green\"},{\"t\":\"d\",\"x\":125,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":175,\"y\":0,\"r\":40,\"c\":\"green\"}],\"cosas_dibujadas\":8}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "486f168f8feff89d": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":-175,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-125,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-75,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-25,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":25,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":75,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":125,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":175,\"y\":0,\"r\":40,\"c\":\"red\"}],\"cosas_dibujadas\":8}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "tiene que haber 2 colores"
+   },
+   {
+    "ok": false,
+    "detalle": "hay dos iguales seguidas"
+   }
+  ]
+ },
+ "3852c58110590e34": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":-175,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-125,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-75,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":-25,\"y\":0,\"r\":40,\"c\":\"red\"},{\"t\":\"d\",\"x\":25,\"y\":0,\"r\":40,\"c\":\"green\"},{\"t\":\"d\",\"x\":75,\"y\":0,\"r\":40,\"c\":\"green\"},{\"t\":\"d\",\"x\":125,\"y\":0,\"r\":40,\"c\":\"green\"},{\"t\":\"d\",\"x\":175,\"y\":0,\"r\":40,\"c\":\"green\"}],\"cosas_dibujadas\":8}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "hay dos iguales seguidas"
+   }
+  ]
+ },
+ "7782593c63663872": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":-120,\"y\":40,\"r\":60,\"c\":\"hotpink\"},{\"t\":\"d\",\"x\":0,\"y\":-60,\"r\":110,\"c\":\"teal\"},{\"t\":\"d\",\"x\":130,\"y\":70,\"r\":40,\"c\":\"gold\"},{\"t\":\"d\",\"x\":90,\"y\":-130,\"r\":80,\"c\":\"purple\"}],\"cosas_dibujadas\":4}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "c77363b4d17e58cd": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":50,\"c\":\"hotpink\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":50,\"c\":\"teal\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":50,\"c\":\"gold\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":50,\"c\":\"purple\"}],\"cosas_dibujadas\":4}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "alguna no está en su x, y"
+   },
+   {
+    "ok": false,
+    "detalle": "alguna no tiene su tam"
+   },
+   {
+    "ok": false,
+    "detalle": "no usa los datos de la lista"
+   }
+  ]
+ },
+ "56e48fee21614b61": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"bg\",\"c\":\"black\"},{\"t\":\"l\",\"x0\":15,\"y0\":165,\"x1\":31,\"y1\":165,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":31,\"y0\":165,\"x1\":18.135644992199566,\"y1\":122.92259073762645,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":18.135644992199566,\"y0\":122.92259073762645,\"x1\":10.495125174854632,\"y1\":166.2541318701636,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":10.495125174854632,\"y0\":166.2541318701636,\"x1\":39.848595052944475,\"y1\":185.31649809568955,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":39.848595052944475,\"y0\":185.31649809568955,\"x1\":70.54116123369892,\"y1\":144.58608708327762,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":70.54116123369892,\"y0\":144.58608708327762,\"x1\":23.939391935236394,\"y1\":159.72791980765004,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":23.939391935236394,\"y0\":159.72791980765004,\"x1\":74.9973950175995,\"y1\":177.3086001483365,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":74.9973950175995,\"y0\":177.3086001483365,\"x1\":90.4973950175995,\"y1\":150.4618126310189,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":90.4973950175995,\"y0\":150.4618126310189,\"x1\":43.9547957867457,\"y1\":143.9206768858958,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":43.9547957867457,\"y0\":143.9206768858958,\"x1\":39.597008649362785,\"y1\":193.7304117904831,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":39.597008649362785,\"y0\":193.7304117904831,\"x1\":57.867917802214805,\"y1\":185.5956789289671,\"c\":\"lime\",\"w\":5},{\"t\":\"l\",\"x0\":57.867917802214805,\"y0\":185.5956789289671,\"x1\":36.13877430912177,\"y1\":189.03723715985217,\"c\":\"lime\",\"w\":5},{\"t\":\"d\",\"x\":36.13877430912177,\"y\":189.03723715985217,\"r\":24,\"c\":\"cyan\"},{\"t\":\"l\",\"x0\":141,\"y0\":156,\"x1\":135.9828487063658,\"y1\":169.07012597096082,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":135.9828487063658,\"y0\":169.07012597096082,\"x1\":148.4158616338917,\"y1\":180.6640980920233,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":148.4158616338917,\"y0\":180.6640980920233,\"x1\":189.19971205054094,\"y1\":161.64627631369183,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":189.19971205054094,\"y0\":161.64627631369183,\"x1\":168.823501798745,\"y1\":166.72663612128486,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":168.823501798745,\"y0\":166.72663612128486,\"x1\":194.78464972661507,\"y1\":177.2156207369304,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":194.78464972661507,\"y0\":177.2156207369304,\"x1\":172.84403867803996,\"y1\":156.75566993505544,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":172.84403867803996,\"y0\":156.75566993505544,\"x1\":185.82275244178777,\"y1\":196.7000436194519,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":185.82275244178777,\"y0\":196.7000436194519,\"x1\":210.78849081065212,\"y1\":195.39164471337827,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":210.78849081065212,\"y0\":195.39164471337827,\"x1\":214.41582744534662,\"y1\":143.5183140998674,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":214.41582744534662,\"y0\":143.5183140998674,\"x1\":192.17029295810883,\"y1\":187.17763378509744,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":192.17029295810883,\"y0\":187.17763378509744,\"x1\":244.76705453607576,\"y1\":171.0971900253469,\"c\":\"gold\",\"w\":5},{\"t\":\"l\",\"x0\":244.76705453607576,\"y0\":171.0971900253469,\"x1\":240.01415014327503,\"y1\":132.38789011133534,\"c\":\"gold\",\"w\":5},{\"t\":\"d\",\"x\":240.01415014327503,\"y\":132.38789011133534,\"r\":31,\"c\":\"cyan\"},{\"t\":\"l\",\"x0\":-123,\"y0\":125,\"x1\":-133.62466516594418,\"y1\":140.7517138785458,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-133.62466516594418,\"y0\":140.7517138785458,\"x1\":-100.68475411182814,\"y1\":113.11184666202459,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-100.68475411182814,\"y0\":113.11184666202459,\"x1\":-129.05103453310852,\"y1\":119.14128569573961,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-129.05103453310852,\"y0\":119.14128569573961,\"x1\":-97.84892153833107,\"y1\":129.8850347928258,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-97.84892153833107,\"y0\":129.8850347928258,\"x1\":-56.23281131159699,\"y1\":92.41372083672974,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-56.23281131159699,\"y0\":92.41372083672974,\"x1\":-61.82474034630445,\"y1\":84.12334511117932,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-61.82474034630445,\"y0\":84.12334511117932,\"x1\":-60.0154900338236,\"y1\":96.99683000481973,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-60.0154900338236,\"y0\":96.99683000481973,\"x1\":-59.457098086583585,\"y1\":81.0065767725142,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-59.457098086583585,\"y0\":81.0065767725142,\"x1\":-72.07094252817154,\"y1\":84.15156141530987,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-72.07094252817154,\"y0\":84.15156141530987,\"x1\":-59.97484774818816,\"y1\":132.6663477291097,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-59.97484774818816,\"y0\":132.6663477291097,\"x1\":-46.14721097985623,\"y1\":130.47626521854647,\"c\":\"lime\",\"w\":3},{\"t\":\"l\",\"x0\":-46.14721097985623,\"y0\":130.47626521854647,\"x1\":-39.72222840617982,\"y1\":94.03837835709477,\"c\":\"lime\",\"w\":3},{\"t\":\"d\",\"x\":-39.72222840617982,\"y\":94.03837835709477,\"r\":12,\"c\":\"cyan\"}],\"cosas_dibujadas\":157}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "bc38eae0305368aa": {
+  "produce": "{\"escribe\":\"\",\"dibuja\":[{\"t\":\"bg\",\"c\":\"black\"},{\"t\":\"d\",\"x\":0,\"y\":0,\"r\":30,\"c\":\"gold\"}],\"cosas_dibujadas\":2}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "hay pocas cosas todavía"
+   },
+   {
+    "ok": false,
+    "detalle": "faltan colores"
+   },
+   {
+    "ok": false,
+    "detalle": "llama a tu función varias veces"
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "d17192c09e4175f3": {
+  "produce": "{\"escribe\":\"21\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "48ff0f41966ca7b6": {
+  "produce": "{\"escribe\":\"0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "tiene que salir 21"
+   },
+   {
+    "ok": false,
+    "detalle": "con [10, 20, 4] tiene que salir 34"
+   }
+  ]
+ },
+ "0d68441fc5869bc7": {
+  "produce": "{\"escribe\":\"21\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "con [10, 20, 4] tiene que salir 34"
+   }
+  ]
+ },
+ "28b46e1e0d4381c2": {
+  "produce": "{\"escribe\":\"3\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "9bf9fb1ff0c5d942": {
+  "produce": "{\"escribe\":\"6\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "tiene que salir 3"
+   },
+   {
+    "ok": false,
+    "detalle": "con [\"peon\", \"rey\"] tiene que salir 1"
+   }
+  ]
+ },
+ "8fcec14b7b858e5c": {
+  "produce": "{\"escribe\":\"3\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "con [\"peon\", \"rey\"] tiene que salir 1"
+   }
+  ]
+ },
+ "40cff22d60a35cc7": {
+  "produce": "{\"escribe\":\"5\\n0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "ad577aab15de8b67": {
+  "produce": "{\"escribe\":\"0\\n0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "valor(\"T\") da 0"
+   },
+   {
+    "ok": false,
+    "detalle": "primero, que funcione con las que sí están"
+   }
+  ]
+ },
+ "8513e51fcd1588c4": {
+  "produce": "{\"escribe\":\"5\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "valor(\"T\") da None"
+   },
+   {
+    "ok": false,
+    "detalle": "primero, que funcione con las que sí están"
+   }
+  ]
+ },
+ "0c1264381f29c02e": {
+  "produce": "{\"escribe\":\"15\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "73ef2bae28128c29": {
+  "produce": "{\"escribe\":\"0\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "da 0"
+   },
+   {
+    "ok": false,
+    "detalle": "material(\"PPPPCCAATTDR\") tiene que dar 35 y da 0"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "0e2c8895e42bf3cb": {
+  "produce": "{\"escribe\":\"5\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": false,
+    "detalle": "da 5"
+   },
+   {
+    "ok": false,
+    "detalle": "material(\"PPPPCCAATTDR\") tiene que dar 35 y da 1"
+   },
+   {
+    "ok": false,
+    "detalle": ""
+   }
+  ]
+ },
+ "0bbec2dfe013799d": {
+  "produce": "{\"escribe\":\"#.#.#.#.\\n.#.#.#.#\\n#.#.#.#.\\n.#.#.#.#\\n#.#.#.#.\\n.#.#.#.#\\n#.#.#.#.\\n.#.#.#.#\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   }
+  ]
+ },
+ "0a3869b59d7ee98f": {
+  "produce": "{\"escribe\":\"########\\n########\\n########\\n########\\n########\\n########\\n########\\n########\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "hay dos iguales seguidas en una fila"
+   },
+   {
+    "ok": false,
+    "detalle": "hay dos iguales una encima de otra"
+   }
+  ]
+ },
+ "d2e9035a14454147": {
+  "produce": "{\"escribe\":\"#.#.#.#.\\n#.#.#.#.\\n#.#.#.#.\\n#.#.#.#.\\n#.#.#.#.\\n#.#.#.#.\\n#.#.#.#.\\n#.#.#.#.\\n\",\"dibuja\":[],\"cosas_dibujadas\":0}",
+  "comprobaciones": [
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": true,
+    "detalle": ""
+   },
+   {
+    "ok": false,
+    "detalle": "hay dos iguales una encima de otra"
+   }
+  ]
+ }
+}

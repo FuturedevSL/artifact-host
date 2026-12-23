@@ -3,6 +3,7 @@ import http from "node:http";
 
 export async function startFakeAi({ delayMs = 30 } = {}) {
   const seen = { prompts: [], active: 0, most: 0 };
+  let failOnce = 0;
   const server = http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer ai-key") return res.writeHead(401).end();
     if (req.url.endsWith("/models")) return res.end('{"data":[{"id":"fake"}]}');
@@ -16,11 +17,14 @@ export async function startFakeAi({ delayMs = 30 } = {}) {
     await new Promise((ok) => setTimeout(ok, delayMs));
     seen.active--;
     const program = prompt.split("<alumno>")[1].split("</alumno>")[0];
+    if (/TROPIEZA/.test(program) && failOnce++ === 0) return res.writeHead(502).end();
     if (/ROMPE/.test(program)) return res.writeHead(500).end();
     const tasks = /"tareas": \[([^\]]*)\]/.exec(prompt)[1].split(",").length;
-    const retry = /Revisa que/.test(prompt);
+    const retry = /Revisa que|Has dado por|Has marcado/.test(prompt.split("</alumno>").at(-1));
     const good = !/MAL/.test(program);
-    const answer = /DUDA/.test(program) && !retry
+    // CIEGA: says everything is fine until it is asked to look again. BLANDA: misses the last task but passes it.
+    const last = (value) => Array.from({ length: tasks }, (_, i) => i < tasks - 1 || value);
+    const answer = /CIEGA/.test(program) ? { tareas: last(!retry), nota: retry ? 6 : 9 } : /BLANDA/.test(program) ? { tareas: last(false), nota: 7 } : /DUDA/.test(program) && !retry
       ? { tareas: Array(tasks).fill(true), nota: 2 }
       : { pasos: "TEXTO DEL MODELO", tareas: Array.from({ length: tasks }, (_, i) => good || i > 0), nota: good ? 9.3 : 4 };
     const text = `<think>{"nota":1}</think>\`\`\`json\n${JSON.stringify(answer)}\n\`\`\``;
