@@ -1,0 +1,4 @@
+Esta página usa el editor de Scratch, de la Scratch Foundation: https://github.com/scratchfoundation/scratch-editor
+Paquete npm @scratch/scratch-gui 16.1.0, licencia AGPL-3.0 (LICENSE-editor.txt). No es una página oficial de Scratch ni está avalada por la Scratch Foundation.
+Cambios en editor.js sobre dist/scratch-gui-standalone.js: ruta base "./" en vez de "/"; el código de los marcos aislados va dentro del propio marco; 16 textos de bloques en es-419.
+El resto de archivos (app.js, proyecto.js, motor.js, dibujos.js, niveles.js, estilo.css) es la capa propia y se distribuye con la misma licencia; su código fuente es el que se sirve aquí.

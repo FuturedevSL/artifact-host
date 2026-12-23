@@ -1,0 +1,20 @@
+{
+  "name": "artifact-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted pages for a classroom, published over MCP, with AI grading",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-timeout=30000 --test-force-exit \"test/*.test.js\"",
+    "test:browser": "node test/browser.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  }
+}

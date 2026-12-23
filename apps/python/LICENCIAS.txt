@@ -1,0 +1,4 @@
+lib/pyodide*, lib/python_stdlib.zip: Pyodide 0.28.3 (MPL-2.0), https://github.com/pyodide/pyodide. Incluye Python (PSF License).
+lib/codemirror*, cm-python.js, matchbrackets.js, closebrackets.js: CodeMirror 5 (MIT), https://github.com/codemirror/codemirror5
+lexend.woff2: Lexend (SIL OFL 1.1), ver LICENSE-lexend.txt
+El resto de archivos es propio y va con la licencia del repositorio (AGPL-3.0).

@@ -1,0 +1,244 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import zlib from "node:zlib";
+import { pathToFileURL } from "node:url";
+import { Ai, Queue } from "./ai.js";
+import { APPS } from "./apps.js";
+import { readConfig } from "./config.js";
+import { createMcpHandler } from "./mcp.js";
+import { MAX_FILE_BYTES, PAGE_ID, Store, UserError } from "./store.js";
+import { verifyUpload } from "./uploads.js";
+
+const TYPES = {
+  html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
+  json: "application/json", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8", svg: "image/svg+xml",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", ico: "image/x-icon", cur: "image/x-icon",
+  woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", wav: "audio/wav", mp3: "audio/mpeg", ogg: "audio/ogg", mp4: "video/mp4", webm: "video/webm",
+  pdf: "application/pdf", zip: "application/zip", wasm: "application/wasm",
+};
+const COMPRESSIBLE = /^(html|js|mjs|css|json|svg|wasm|txt|md|csv)$/;
+// Pages load nothing from other sites: students' browsers talk only to this host.
+const PAGE_CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+const GRADE_WAIT_MS = 5000;
+const DEVICE_PER_DAY = 80;
+const SUBMIT_PER_PAGE_DAY = 2000;
+
+const digest = (value) => crypto.createHash("sha256").update(String(value)).digest();
+const same = (a, b) => crypto.timingSafeEqual(digest(a), digest(b));
+const message = (title, line) => `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><p style="font:20px system-ui;margin:40px">${line}</p></html>`;
+const NOT_FOUND = message("No está", "Aquí no hay ninguna página. Abre el enlace de tu clase. Si no lo tienes, pídeselo al profe.");
+
+export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
+  const store = new Store(config.dataDir, config.retentionDays);
+  const ai = new Ai(config.ai);
+  const today = () => new Date().toLocaleDateString("sv", { timeZone: config.timeZone });
+  const queue = new Queue({ parallel: config.parallel, perDay: config.gradesPerDay, today });
+  const handleMcp = createMcpHandler({ config, store, ai, queue, today });
+
+  function send(res, status, type, body, headers = {}) {
+    res.writeHead(status, { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", ...headers });
+    res.end(body);
+  }
+
+  async function readBody(req, max) {
+    const chunks = [];
+    let bytes = 0;
+    for await (const chunk of req) {
+      bytes += chunk.length;
+      if (bytes > max) throw "grande";
+      chunks.push(chunk);
+    }
+    try {
+      return JSON.parse(Buffer.concat(chunks));
+    } catch {
+      throw "peticion";
+    }
+  }
+
+  /* ---------- files ---------- */
+  const zipped = new Map();
+  async function sendFile(req, res, file, headers = {}) {
+    const stat = await fs.promises.stat(file).catch(() => null);
+    if (!stat?.isFile()) return send(res, 404, TYPES.html, NOT_FOUND);
+    const extension = path.extname(file).slice(1).toLowerCase();
+    const etag = `"${stat.size}-${Math.round(stat.mtimeMs)}"`;
+    const all = { etag, "cache-control": "no-cache", "content-security-policy": PAGE_CSP, vary: "accept-encoding", ...headers };
+    if (req.headers["if-none-match"] === etag) {
+      res.writeHead(304, all);
+      return res.end();
+    }
+    const type = TYPES[extension] || "application/octet-stream";
+    // Only the built-in apps are kept compressed in memory: a fixed, small set of files.
+    if (file.startsWith(APPS_ROOT) && COMPRESSIBLE.test(extension) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
+      if (!zipped.has(file)) {
+        zipped.set(file, fs.promises.readFile(file).then((raw) => new Promise((ok, no) => zlib.gzip(raw, (err, out) => (err ? no(err) : ok(out))))));
+      }
+      return send(res, 200, type, await zipped.get(file), { ...all, "content-encoding": "gzip" });
+    }
+    return stream(req, res, file, stat.size, { ...all, "content-type": type });
+  }
+
+  function stream(req, res, file, size, headers) {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
+    const start = range ? Number(range[1]) : 0;
+    const end = range && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (range && (start >= size || end < start)) return send(res, 416, TYPES.txt, "", { "content-range": `bytes */${size}` });
+    res.writeHead(range ? 206 : 200, {
+      ...headers, "content-length": Math.max(0, end - start + 1), "accept-ranges": "bytes", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-robots-tag": "noindex",
+      ...(range ? { "content-range": `bytes ${start}-${end}/${size}` } : {}),
+    });
+    if (req.method === "HEAD" || size === 0) return res.end();
+    fs.createReadStream(file, { start, end }).on("error", () => res.destroy()).pipe(res);
+  }
+
+  /* ---------- pages ---------- */
+  function sendApp(res, page) {
+    const html = fs.readFileSync(path.join(APPS[page.app].dir, "index.html"), "utf8")
+      .replace("<head>", `<head>\n<base href="/apps/${page.app}/">`)
+      .replace(/<title>[^<]*<\/title>/, () => `<title>${page.title.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</title>`)
+      .replace('src="niveles.js"', `src="/p/${page.id}/niveles.js"`);
+    send(res, 200, TYPES.html, html, { "cache-control": "no-cache", "content-security-policy": PAGE_CSP });
+  }
+
+  function servePage(req, res, page, rest) {
+    if (rest === null) return send(res, 302, TYPES.txt, "", { location: `/p/${page.id}/` });
+    if (page.app && rest === "") return sendApp(res, page);
+    if (page.app && rest === "niveles.js") return send(res, 200, TYPES.js, APPS[page.app].data(page), { "cache-control": "no-cache" });
+    let file;
+    try {
+      file = store.filePath(page.id, rest === "" ? "index.html" : rest.endsWith("/") ? `${rest}index.html` : rest);
+    } catch {
+      return send(res, 404, TYPES.html, NOT_FOUND);
+    }
+    return sendFile(req, res, file);
+  }
+
+  /* ---------- what pages send ---------- */
+  const devices = new Map();
+  function countDevice(device, mustWait = true) {
+    if (typeof device !== "string" || !/^[0-9a-f]{8}$/.test(device)) throw "peticion";
+    if (devices.size > 5000) devices.clear();
+    const now = Date.now();
+    const seen = devices.get(device)?.day === today() ? devices.get(device) : { day: today(), count: 0, last: 0 };
+    if (mustWait && now - seen.last < gradeWaitMs) throw "espera";
+    if (seen.count >= DEVICE_PER_DAY) throw "limite";
+    devices.set(device, { ...seen, count: seen.count + 1, last: mustWait ? now : seen.last });
+  }
+
+  async function grade(page, body) {
+    const app = APPS[page.app];
+    const level = page.levels?.niveles[body?.n - 1];
+    if (!app || !level) throw "niveles";
+    const sent = app.read(body, level);
+    countDevice(body.puesto, !sent.error);
+    const started = Date.now();
+    const common = { pagina: page.id, tipo: page.app, grupo: page.group, clase: page.date, nivel: level.titulo, n: body.n };
+    const own = { ...app.stored(sent, level), intento: sent.intento, seg: sent.seg, puesto: body.puesto };
+    if (sent.error) {
+      store.addSubmission({ ...common, nota: null, ok: false, fallos: [], modelo: "ninguno", ...own });
+      return { ok: true };
+    }
+    if (!ai.configured) throw "ia";
+    const key = digest(JSON.stringify([page.id, body.n, level, app.cacheKey(sent)])).toString("hex");
+    const verdict = app.finish(await queue.run(key, () => ai.grade(app.prompt(level, sent), level.tareas.length)));
+    store.addSubmission({
+      ...common, nota: verdict.nota, ok: verdict.nota > 5, fallos: level.tareas.filter((_t, i) => !verdict.tareas[i]).map((t) => t.texto), modelo: ai.model,
+      ...own, tardo: Math.round((Date.now() - started) / 100) / 10,
+    });
+    return verdict;
+  }
+
+  const received = new Map();
+  function submit(page, body) {
+    if (body?.datos === undefined || JSON.stringify(body.datos).length > 10_000) throw "peticion";
+    countDevice(body.puesto);
+    const key = `${page.id} ${today()}`;
+    if (!received.has(key) && received.size > 500) received.clear();
+    if ((received.get(key) || 0) >= SUBMIT_PER_PAGE_DAY) throw "limite";
+    received.set(key, (received.get(key) || 0) + 1);
+    store.addSubmission({ pagina: page.id, tipo: "pagina", grupo: page.group, clase: page.date, datos: body.datos, puesto: body.puesto });
+    return { ok: true };
+  }
+
+  async function answer(req, res, page, action) {
+    // A space every 10 s: proxies cut connections that stay silent while the AI thinks.
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", "x-accel-buffering": "no", "x-content-type-options": "nosniff" });
+    const beat = setInterval(() => res.write(" "), 10_000);
+    let result;
+    try {
+      const body = await readBody(req, 60_000);
+      result = action === "corrige" ? await grade(page, body) : submit(page, body);
+    } catch (err) {
+      if (typeof err !== "string") console.error(new Date().toISOString(), "request failed:", err.message);
+      result = { error: typeof err === "string" ? err : "ia" };
+    }
+    clearInterval(beat);
+    res.end(JSON.stringify(result));
+  }
+
+  /* ---------- signed uploads ---------- */
+  async function upload(req, res, url) {
+    const [, id, name] = /^\/upload\/([^/]+)\/(.+)$/.exec(url.pathname) || [];
+    if (!verifyUpload(config.token, id, name, url.searchParams) || !store.page(id)) return send(res, 403, TYPES.json, '{"error":"invalid or expired link"}');
+    const chunks = [];
+    let bytes = 0;
+    for await (const chunk of req) {
+      bytes += chunk.length;
+      if (bytes > MAX_FILE_BYTES) return send(res, 413, TYPES.json, '{"error":"file too large"}', { connection: "close" });
+      chunks.push(chunk);
+    }
+    store.writeFile(id, name, Buffer.concat(chunks));
+    return send(res, 201, TYPES.json, JSON.stringify({ path: name, bytes }));
+  }
+
+  async function route(req, res) {
+    const url = new URL(req.url, "http://host");
+    const pathname = decodeURIComponent(url.pathname);
+    if (pathname === "/health") return send(res, 200, TYPES.json, '{"ok":true}');
+    if (pathname === "/mcp") {
+      const header = req.headers.authorization || "";
+      if (!header.startsWith("Bearer ") || !same(header.slice(7), config.token)) return send(res, 401, TYPES.json, '{"error":"unauthorized"}');
+      return handleMcp(req, res);
+    }
+    if (pathname.startsWith("/upload/") && req.method === "PUT") return upload(req, res, url);
+    const [, id, slash, rest] = /^\/p\/([^/]+)(\/(.*))?$/s.exec(pathname) || [];
+    const page = id && PAGE_ID.test(id) ? store.page(id) : undefined;
+    const action = /^api\/(corrige|envia)$/.exec(rest || "")?.[1];
+    if (page && action && req.method === "POST") return answer(req, res, page, action);
+    if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, TYPES.txt, "", { allow: "GET, HEAD" });
+    if (page) return servePage(req, res, page, slash ? rest : null);
+    // The Scratch editor asks for its chunks at the root.
+    const asset = pathname.startsWith("/chunks/") ? `/apps/scratch${pathname}` : pathname;
+    const file = path.join(APPS_ROOT, path.normalize(asset).replace(/^\/apps\//, ""));
+    if (asset.startsWith("/apps/") && file.startsWith(APPS_ROOT) && !file.endsWith("index.html")) return sendFile(req, res, file);
+    return send(res, 404, TYPES.html, NOT_FOUND);
+  }
+
+  const server = http.createServer((req, res) => {
+    route(req, res).catch((err) => {
+      const known = err instanceof UserError || err instanceof URIError || typeof err === "string";
+      if (!known) console.error(err);
+      if (res.headersSent) res.destroy();
+      else send(res, known ? 400 : 500, TYPES.json, JSON.stringify({ error: err instanceof UserError ? err.message : "error" }));
+    });
+  });
+  server.requestTimeout = 300_000;
+  const cleaning = setInterval(() => store.purge(), 86_400_000);
+  cleaning.unref();
+  return { server, store };
+}
+
+const APPS_ROOT = path.resolve(import.meta.dirname, "../apps") + path.sep;
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const config = readConfig(process.env);
+  const { server } = createHost(config);
+  server.listen(config.port, config.host, () => console.log(`artifact-host on port ${config.port}, pages at ${config.publicUrl}, AI ${config.ai.key ? config.ai.model : "not configured"}`));
+  // Docker sends SIGTERM and waits 10 s: let the corrections in flight finish if they can.
+  process.on("SIGTERM", () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
+  });
+}

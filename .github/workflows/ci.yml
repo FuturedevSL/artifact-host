@@ -1,0 +1,50 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run test:browser
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install, then update over it
+        run: |
+          sudo git clone -q "$PWD" /opt/artifact-host
+          sudo SKIP_PULL=1 /opt/artifact-host/install.sh https://pages.example.com < /dev/null
+          before=$(sudo sha256sum /etc/artifact-host.env)
+          sudo SKIP_PULL=1 /opt/artifact-host/install.sh < /dev/null
+          test "$before" = "$(sudo sha256sum /etc/artifact-host.env)"
+          test "$(sudo stat -c %a /etc/artifact-host.env)" = 600
+          systemctl is-active artifact-host
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/mcp)" = 401
+          token=$(sudo sed -n 's/^MCP_TOKEN=//p' /etc/artifact-host.env)
+          curl -fsS -X POST http://127.0.0.1:8080/mcp -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"publish_page","arguments":{"title":"t","files":[{"path":"index.html","text":"hola"}]}}}' | grep -q page_id
+          sudo test -d /var/lib/artifact-host/pages

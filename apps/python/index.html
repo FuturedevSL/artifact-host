@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Niveles de Python</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/codemirror.css"><link rel="stylesheet" href="estilo.css"></head>
+<body>
+<header><h1 id="titulo">Niveles de Python</h1><nav id="pasos" aria-label="Niveles"></nav>
+<div class="der"><button id="cero" hidden>Empezar de cero</button></div></header>
+<main hidden>
+  <div id="izq">
+    <div class="tira"><button id="ejecutar">Ejecutar</button><button id="parar" hidden>Parar</button><button id="reiniciar">Volver al código del principio</button><span id="estado" role="status"></span></div>
+    <div id="codigo"></div>
+    <div id="caja-input" hidden><label for="entradas">Respuestas para input(), una por línea</label><textarea id="entradas" rows="2"></textarea></div>
+    <div id="sale"><canvas id="lienzo" hidden></canvas><pre id="salida" aria-live="polite">Aquí sale lo que hace tu programa.</pre></div>
+  </div>
+  <aside><div class="desliza">
+    <div class="ficha"><p id="cual"></p><h2 id="nivel"></h2><p id="pide"></p><p id="idea"></p></div>
+    <h3 id="asi">Así debe quedar</h3><div id="muestra"><canvas id="lienzo2" hidden></canvas><pre id="salida2">Cargando…</pre></div>
+    <h3>Pistas</h3><div id="pistas"></div>
+    <h3>Tiene que cumplir</h3><ul id="tareas"></ul></div>
+    <div class="pie"><div id="nota" hidden role="status"><strong></strong><p></p></div>
+      <div class="dos"><button id="corregir">Corregir</button><button id="siguiente" hidden>Siguiente nivel</button></div>
+      <small>Corrige una inteligencia artificial y se puede equivocar: si no lo ves claro, avisa al profe. Se guardan tu código y tu nota. No escribas tu nombre ni datos personales.</small></div>
+  </aside>
+</main>
+<div id="aviso" hidden><div><p></p><button id="no">No</button><button id="si">Sí</button></div></div>
+<script src="lib/codemirror.js"></script><script src="lib/cm-python.js"></script><script src="lib/matchbrackets.js"></script><script src="lib/closebrackets.js"></script>
+<script src="niveles.js"></script>
+<script src="app.js"></script>
+</body></html>

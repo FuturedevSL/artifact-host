@@ -1,0 +1,66 @@
+@font-face{font-family:Lexend;src:url(lexend.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root,:root[data-theme=dark]{color-scheme:light;--m:#855cd6;--m2:#6a43b8;--ink:#1d2333;--lado:340px;--letra:Lexend,"Trebuchet MS",sans-serif}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#e5f0ff}
+#editor{position:absolute;inset:0 var(--lado) 0 0;overflow:auto;transition:none}
+body.cerrada{--lado:0px}
+/* Fuera lo que aquí no funciona o distrae: biblioteca de dibujos (viene de la web de Scratch), extensiones, tutoriales y depurar. */
+#editor [class*="action-menu_menu-container"],#editor [class*="extension-button-container"],#editor .tutorials-button,#editor .tutorials-button~*,#editor [class*="menu-bar_divider"],#editor [class*="menu-bar_account-info-group"]{display:none!important}
+#carga{position:fixed;inset:0 var(--lado) 0 0;display:grid;place-items:center;background:#e5f0ff;font:600 22px var(--letra);color:#575e75;z-index:600}
+#clases{display:grid;gap:12px;text-align:center}
+#clases button{min-height:60px;padding:0 40px;border:0;border-radius:12px;background:var(--m);color:#fff;font:600 22px var(--letra);cursor:pointer}
+#capa,#aviso,#tirador{font:16px/1.4 var(--letra);color:var(--ink)}
+#capa *,#aviso *{box-sizing:border-box;min-width:0}
+#capa button,#aviso button,#tirador{font:inherit;cursor:pointer;border:0;border-radius:10px;color:inherit}
+#capa :is(button,summary,canvas):focus-visible,#aviso button:focus-visible,#tirador:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+#capa{position:fixed;top:0;right:0;bottom:0;width:340px;display:flex;flex-direction:column;background:#f4f1fb;z-index:480;box-shadow:-2px 0 0 #d9cff0}
+body.cerrada #capa{display:none}
+#tirador{position:fixed;right:var(--lado);bottom:110px;z-index:481;width:30px;height:84px;padding:0;border-radius:12px 0 0 12px;background:var(--m);color:#fff;display:grid;place-items:center}
+#tirador:hover{background:var(--m2)}
+#tirador svg{width:20px}#tirador span{display:none}
+body.cerrada #tirador{width:46px;height:150px}
+body.cerrada #tirador svg{transform:rotate(180deg)}
+body.cerrada #tirador span{display:block;writing-mode:vertical-rl;font-weight:600}
+.cima{background:var(--m);padding:2px 14px}
+#pasos{display:flex;justify-content:space-between}
+#pasos button{width:44px;height:44px;border-radius:50%;background:#ffffff2e;color:#fff;font-weight:700;font-size:18px;display:grid;place-items:center}
+#pasos button.ok{background:#23803f}
+#pasos button[aria-current]{background:#fff;color:var(--m2)}
+#pasos button.cerrado{cursor:default;color:#ffffffc0}
+.desliza{flex:1;overflow-y:auto;padding:16px 14px}
+#capa h1{font-size:23px;line-height:1.15;font-weight:700;margin:0 0 4px}
+#meta{margin:0}
+#capa h2{font-size:15px;font-weight:600;margin:16px 0 8px}
+#capa h2 small{display:block;font-weight:400;font-size:14px;color:#565c74}
+.escena{position:relative}
+#escena{display:block;width:100%;aspect-ratio:4/3;border-radius:10px;touch-action:none}
+#grande{position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;background:#ffffffe8;padding:15px}
+#otra,#cero{background:none!important;color:var(--m2)!important;min-height:40px;padding:0;text-decoration:underline;text-underline-offset:3px;font-size:14px!important}
+.fin{display:flex;justify-content:space-between;align-items:center}
+details{background:#fff;border-radius:12px;margin-bottom:8px}
+summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:48px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary svg{width:26px;height:26px;flex:none}
+summary::after{content:"";margin-left:auto;flex:none;width:8px;height:8px;border:solid #6a7088;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px)}
+details[open] summary::after{transform:rotate(225deg)}
+details p{margin:0;padding:0 12px 12px 48px;color:#3d4560}
+.pie{padding:10px 14px 14px;background:#fff;border-top:1px solid #d9cff0}
+#nota{border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#ffe9d6}
+#nota.bien{background:#dcf5e1}
+#nota strong{font-size:18px}
+#nota p{margin:2px 0 0}
+.dos{display:flex;gap:8px}
+.dos button{flex:1;min-height:52px;font-weight:600!important;background:var(--m);color:#fff!important}
+.dos button:hover{background:var(--m2)}
+.dos button:disabled{background:#b9b3c6;cursor:default}
+#corregir.segundo{background:#e6dcf8;color:#4b1c8c!important}
+#siguiente{background:#23803f}#siguiente:hover{background:#1b6632}
+#aviso{position:fixed;inset:0;background:#14121caa;display:grid;place-items:center;z-index:1000;padding:16px}
+#aviso div{background:#fff;border-radius:16px;padding:22px;max-width:360px;text-align:center}
+#aviso p{font-size:18px;margin:0 0 16px}
+#aviso button{min-height:46px;padding:0 20px;margin:0 4px;background:#e6dcf8}
+#si{background:#c62f3b!important;color:#fff!important}
+/* En pantallas estrechas la barra tapa el editor en vez de encogerlo. */
+@media(max-width:1100px){#editor,#carga{right:0}}
+@media(max-width:400px){#capa{width:calc(100vw - 40px)}body:not(.cerrada){--lado:calc(100vw - 40px)}}
+.aviso-reg{font-size:13px;color:#565c74;margin:14px 0 4px}
