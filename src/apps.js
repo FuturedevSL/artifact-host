@@ -56,7 +56,7 @@ NIVEL: ${level.titulo}
 OBJETIVO: ${level.meta}
 TIENE QUE PASAR:
 ${level.tareas.map((t, i) => `${i + 1}. ${t.texto}`).join("\n")}
-AL EMPEZAR: ${level.objetos.map((o) => `${o.nombre} en x ${o.x || 0}, y ${o.y || 0}`).join("; ")}. Al pulsar la bandera, los objetos vuelven solos a ese sitio. El escenario va de x -240 a 240 y de y -180 a 180.
+AL EMPEZAR: ${level.objetos.map((o) => `${o.nombre} en x ${o.x || 0}, y ${o.y || 0}, mirando a ${o.direccion ?? 90}`).join("; ")}. Al pulsar la bandera, los objetos vuelven solos a ese sitio. Direcciones: 90 es derecha, -90 izquierda, 0 arriba y 180 abajo. «Mover» avanza hacia donde mira, y con un número negativo va hacia atrás: mirando a 90, mover -10 lleva a la izquierda sin subir ni bajar. El escenario va de x -240 a 240 y de y -180 a 180.
 
 YA VENÍA PUESTO:
 ${programs(level.inicial)}

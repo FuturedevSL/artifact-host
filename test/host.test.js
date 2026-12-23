@@ -158,6 +158,12 @@ describe("students", () => {
     assert.deepEqual(await send("CIEGA #2", true), { nota: 9, tareas: [true, true] });
   });
 
+  test("scratch: the AI is told where each object looks, so moving backwards can be judged", () => {
+    const say = (direccion) => APPS.scratch.prompt({ ...scratch.niveles[0], objetos: [{ ...scratch.niveles[0].objetos[0], direccion }] }, { programa: "x", sueltos: "" });
+    assert.match(say(undefined), /mirando a 90\./);
+    assert.match(say(-90), /mirando a -90\./);
+  });
+
   test("python: rounding does not make something missing look perfect", () => {
     assert.equal(APPS.python.finish({ nota: 8.8, tareas: [true, false] }).nota, 8.5);
     assert.equal(APPS.python.finish({ nota: 8.8, tareas: [true, true] }).nota, 9);
