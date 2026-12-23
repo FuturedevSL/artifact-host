@@ -8,6 +8,8 @@ import { readConfig } from "../src/config.js";
 import { loadSamples, pythonResults } from "../src/samples.js";
 import { startHost, TOKEN } from "./helpers.js";
 
+// Far away: pages of past classes are deleted.
+const CLASS_DAY = "2099-01-07";
 let host;
 let scratch;
 let python;
@@ -17,7 +19,7 @@ before(async () => {
   python = await host.call("get_levels_example", { app: "python" });
 });
 after(() => host.close());
-const page = (extra = {}) => host.call("publish_page", { title: "Trineo", app: "scratch", levels: scratch, group: "mie-1730-scratch", date: "2026-12-23", ...extra });
+const page = (extra = {}) => host.call("publish_page", { title: "Trineo", app: "scratch", levels: scratch, group: "mie-1730-scratch", date: CLASS_DAY, ...extra });
 const program = (programa, extra = {}) => ({ n: 1, programa, sueltos: "", intento: 1, seg: 5, ...extra });
 
 describe("MCP", () => {
@@ -109,7 +111,7 @@ describe("students", () => {
     const { submissions } = await host.call("list_submissions", { page_id: id });
     assert.equal(submissions.length, 2);
     assert.deepEqual([submissions[1].grupo, submissions[1].clase, submissions[1].nivel, submissions[1].ok, submissions[1].fallos.length, submissions[1].programa, submissions[1].intento],
-      ["mie-1730-scratch", "2026-12-23", "Mueve el trineo", false, 1, "MAL", 2]);
+      ["mie-1730-scratch", CLASS_DAY, "Mueve el trineo", false, 1, "MAL", 2]);
     assert.ok(!JSON.stringify(submissions).includes("MODELO"));
   });
 
@@ -233,6 +235,61 @@ describe("collecting submissions", () => {
     assert.equal(one.store.purge(Date.now() + 89 * 86_400_000), 0);
     assert.equal(one.store.purge(Date.now() + 91 * 86_400_000), 1);
     await one.close();
+  });
+});
+
+describe("pages delete themselves", () => {
+  const files = [{ path: "index.html", text: "Hola" }];
+  const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+  test("48 hours after the class day ends in the school's time zone, in winter and in summer", async () => {
+    const { store } = host;
+    assert.equal(store.expiry({ date: "2027-01-13" }), "2027-01-15T23:00:00.000Z");
+    assert.equal(store.expiry({ date: "2027-06-23" }), "2027-06-25T22:00:00.000Z");
+    assert.equal(store.expiry({ date: "2027-01-12", lastDay: "2027-01-13" }), "2027-01-15T23:00:00.000Z");
+    assert.equal(store.expiry({ date: "2027-01-13", lastDay: "2027-01-12" }), "2027-01-15T23:00:00.000Z");
+    assert.equal(store.expiry({ date: "2027-01-13", lastDay: "never" }), null);
+    assert.equal(store.expiry({ date: "nada" }), null);
+  });
+
+  test("only at their time, without losing what nobody has collected", async () => {
+    const one = await startHost();
+    const add = (extra) => one.call("publish_page", { title: "T", files, ...extra });
+    const past = await add({ date: day(0) });
+    const longer = await add({ date: day(0), last_day: day(10) });
+    const always = await add({ date: day(0), last_day: "never" });
+    await one.post(past.url, "envia", { datos: { a: 1 } });
+    const moment = Date.parse(past.expires);
+    assert.equal(one.store.expirePages(moment - 1), 0);
+    assert.equal(one.store.expirePages(moment), 1);
+    assert.equal((await fetch(past.url)).status, 404);
+    assert.ok(!fs.existsSync(path.join(one.dataDir, "pages", past.page_id)));
+    const { submissions } = await one.call("list_submissions", { page_id: past.page_id });
+    assert.deepEqual(submissions[0].datos, { a: 1 });
+    assert.equal(one.store.expirePages(moment + 300 * 86_400_000), 1);
+    assert.equal((await fetch(longer.url)).status, 404);
+    assert.equal((await fetch(always.url)).status, 200);
+    // An update that says nothing about it doesn't bring the date back.
+    assert.equal((await one.call("publish_page", { page_id: always.page_id, title: "Otro" })).expires, null);
+    await one.close();
+  });
+
+  test("a restart deletes the ones whose time passed while it was off, and keeps the rest", async () => {
+    const one = await startHost();
+    const old = await one.call("publish_page", { title: "T", files });
+    const kept = await one.call("publish_page", { title: "T", files });
+    await one.close();
+    const file = path.join(one.dataDir, "pages", old.page_id, "page.json");
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), date: day(-10) }));
+    const two = await startHost({ dataDir: one.dataDir });
+    assert.deepEqual((await two.call("list_pages")).pages.map((p) => p.page_id), [kept.page_id]);
+    await two.close();
+  });
+
+  test("a class that is already over, or a day that doesn't exist, is refused", async () => {
+    await assert.rejects(host.call("publish_page", { title: "T", files, date: day(-10) }), /too long ago/);
+    await assert.rejects(host.call("publish_page", { title: "T", files, date: "2027-02-30" }));
+    assert.equal(typeof (await host.call("publish_page", { title: "T", files, date: day(-10), last_day: day(1) })).expires, "string");
   });
 });
 
