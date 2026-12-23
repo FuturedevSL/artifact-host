@@ -22,6 +22,8 @@ It installs Node 22 if needed, creates the `artifact-host` service and writes `/
 
 **Connector.** Add `https://<subdomain>/mcp` as a custom connector, with the header `Authorization: Bearer <MCP_TOKEN>`.
 
+**Editors.** To serve editors from other repositories, see [below](#editors-from-other-repositories).
+
 **Backup.** `/var/lib/artifact-host` and `/etc/artifact-host.env`.
 
 ## MCP tools
@@ -68,6 +70,21 @@ The page sends `POST api/ia` with `{"puesto", "pedido": "siguiente", "campos": {
 - The student only sees the `options` of the page or, without them, words of the list in `src/words.js`. Any other answer is counted as `otras`, and what it said never leaves the server.
 - What the student writes is not stored or logged. It does reach your AI server.
 - 200 questions a day per computer. Each one counts as one correction in the daily limit of the host, even if it is asked 20 times. The same question is asked only once a day.
+
+## Editors from other repositories
+
+A big editor (a build of its own, in its own repository) can be served from here, so that class pages only show it in an iframe and what students make is kept even after the page is deleted.
+
+```sh
+/opt/artifact-host/add-editor.sh mobs git@github.com:owner/repo.git   # the first time it shows a deploy key to add, read only
+```
+
+- `/editor/mobs/5.0.0/` is that exact version; `/editor/mobs/5/` opens the last 5.x, and `/editor/mobs/` the last one. The question part of the address (`?a=b`) is kept.
+- The repository leaves its builds in a branch, `publicado`, with one folder per version and `versiones.json` (`{"ultima": "5.0.0"}`). A published version never changes. The host looks for new ones every 10 minutes.
+- The host only downloads and serves files; it never runs or builds anything from that repository. If GitHub doesn't answer, it serves what it has.
+- The code of an editor can be read by whoever opens it, even if its repository is private.
+- Editors and pages share the address, so each editor needs its own names for what it keeps in the browser.
+- `host_status` shows the versions and the last error. To remove one, delete it from `editors.json` in the data folder and restart.
 
 ## Safety
 

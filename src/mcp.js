@@ -31,7 +31,7 @@ const fileSchema = z.object({
   base64: z.string().optional().describe("Content of a binary file. Over about 100 KB use create_upload_link"),
 });
 
-export function createMcpHandler({ config, store, ai, queue, today }) {
+export function createMcpHandler({ config, store, ai, queue, today, editors }) {
   const linkOf = (page) => `${config.publicUrl}/p/${page.id}/`;
   const summary = (page) => ({
     page_id: page.id, url: linkOf(page), ...(hasStar(page) ? { projector_url: `${linkOf(page)}proyector` } : {}), title: page.title, app: page.app ?? null, group: page.group, date: page.date, expires: store.expiry(page),
@@ -112,10 +112,11 @@ export function createMcpHandler({ config, store, ai, queue, today }) {
     });
     const read = { readOnlyHint: true };
 
-    tool("host_status", read, "Whether the host is ready: apps, AI model, corrections waiting, and how many pages and submissions waiting to be collected there are.", {}, async () => ({
+    tool("host_status", read, "Whether the host is ready: apps, AI model, corrections waiting, how many pages and submissions waiting to be collected there are, and the editors a page can show in an iframe.", {}, async () => ({
       public_url: config.publicUrl, apps: Object.keys(APPS), pages: store.pages.size,
       submissions_waiting: store.submissions.length, oldest_submission: store.submissions[0]?.ts ?? null, retention_days: config.retentionDays, page_hours: config.pageHours,
       ai: { configured: ai.configured, model: config.ai.model, correcting: queue.active, waiting: queue.waiting.length, today: queue.day === today() ? queue.count : 0, max_per_day: config.gradesPerDay },
+      editors: editors.status().map((e) => ({ ...e, address: `/editor/${e.name}/` })),
     }));
 
     tool("publish_page", { destructiveHint: false }, "Creates a page, or updates one if page_id is given (what you leave out stays the same). Returns its link. One page per class: don't reuse a page for another class or day.", {
