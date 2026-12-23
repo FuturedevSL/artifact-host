@@ -28,10 +28,10 @@ const SUBMIT_PER_PAGE_DAY = 2000;
 const digest = (value) => crypto.createHash("sha256").update(String(value)).digest();
 const same = (a, b) => crypto.timingSafeEqual(digest(a), digest(b));
 const message = (title, line) => `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><p style="font:20px system-ui;margin:40px">${line}</p></html>`;
-const NOT_FOUND = message("No está", "Aquí no hay ninguna página. Abre el enlace de tu clase. Si no lo tienes, pídeselo al profe.");
+const NOT_FOUND = message("No está", "Aquí no hay ninguna página, o ya ha caducado. Abre el enlace de tu clase. Si no lo tienes, pídeselo al profe.");
 
 export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
-  const store = new Store(config.dataDir, config.retentionDays);
+  const store = new Store(config.dataDir, config);
   const ai = new Ai(config.ai);
   const today = () => new Date().toLocaleDateString("sv", { timeZone: config.timeZone });
   const queue = new Queue({ parallel: config.parallel, perDay: config.gradesPerDay, today });
@@ -261,7 +261,14 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     });
   });
   server.requestTimeout = 300_000;
-  const cleaning = setInterval(() => store.purge(), 86_400_000);
+  const cleaning = setInterval(() => {
+    try {
+      store.purge();
+      store.expirePages();
+    } catch (err) {
+      console.error("cleaning failed:", err);
+    }
+  }, 3_600_000);
   cleaning.unref();
   return { server, store };
 }

@@ -35,9 +35,11 @@ function writeAtomic(file, content) {
 export const hasStar = (page) => Boolean(page.levels?.niveles.some((level) => level.estrella));
 
 export class Store {
-  constructor(dir, retentionDays) {
+  constructor(dir, { retentionDays, pageHours, timeZone }) {
     this.dir = path.resolve(dir);
     this.retentionDays = retentionDays;
+    this.pageHours = pageHours;
+    this.timeZone = timeZone;
     this.submissionsFile = path.join(this.dir, "submissions.jsonl");
     this.stateFile = path.join(this.dir, "state.json");
     fs.mkdirSync(path.join(this.dir, "pages"), { recursive: true });
@@ -55,6 +57,7 @@ export class Store {
     // The log is the truth: state.json may lag behind it after a crash.
     this.state.lastId = this.submissions.reduce((max, s) => Math.max(max, s.id), this.state.lastId);
     this.purge();
+    this.expirePages();
   }
 
   #readSubmissions() {
@@ -95,6 +98,29 @@ export class Store {
     return this.#rewriteSubmissions(this.submissions.filter((s) => s.ts >= oldest));
   }
 
+  /** When a page is deleted by itself: some hours after its last day ends, in the school's time zone. null: never. */
+  expiry(page) {
+    if (page.lastDay === "never") return null;
+    const day = page.lastDay > page.date ? page.lastDay : page.date;
+    const midnight = Date.parse(`${day}T24:00:00Z`);
+    if (Number.isNaN(midnight)) return null;
+    const local = Date.parse(`${new Date(midnight).toLocaleString("sv", { timeZone: this.timeZone }).replace(" ", "T")}Z`);
+    return new Date(midnight - (local - midnight) + this.pageHours * 3_600_000).toISOString();
+  }
+
+  /** Deletes the pages whose time is over. Their submissions stay until they are collected. */
+  expirePages(now = Date.now()) {
+    const over = [...this.pages.values()].filter((page) => {
+      const expiry = this.expiry(page);
+      return expiry !== null && Date.parse(expiry) <= now;
+    });
+    for (const page of over) {
+      this.#removePage(page.id);
+      console.log(`page ${page.id} (class of ${page.date}) expired and was deleted`);
+    }
+    return over.length;
+  }
+
   page(id) {
     return this.pages.get(id);
   }
@@ -111,10 +137,14 @@ export class Store {
     return page;
   }
 
+  #removePage(id) {
+    fs.rmSync(path.join(this.dir, "pages", id), { recursive: true, force: true });
+    this.pages.delete(id);
+  }
+
   deletePage(id) {
     this.requirePage(id);
-    this.pages.delete(id);
-    fs.rmSync(path.join(this.dir, "pages", id), { recursive: true, force: true });
+    this.#removePage(id);
     return this.#rewriteSubmissions(this.submissions.filter((s) => s.pagina !== id));
   }
 

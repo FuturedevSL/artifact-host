@@ -36,6 +36,12 @@ It installs Node 22 if needed, creates the `artifact-host` service and writes `/
 | `test_grader` | Measure how well a model grades (does it point out the mistake?), and how long it takes |
 | `host_status` | See if everything is ready |
 
+## Pages delete themselves
+
+A page is deleted 48 hours (`PAGE_HOURS`) after the day of its class ends, in the school's time zone. The host looks every hour. `publish_page` takes `last_day` for a page used on more days, or `"never"` for one used for weeks; every page shows when it `expires`.
+
+Submissions are not deleted with the page: they wait until they are collected, as always. What a student had only in the browser can't be opened any more, so download it or send it before.
+
 ## The star level
 
 The last level can be the project of the class, with a star instead of a number (`"estrella": true`; two at most, the second as a reserve). It opens after the level before it, or with three quick clicks on it.
