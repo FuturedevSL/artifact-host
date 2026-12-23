@@ -35,8 +35,55 @@ const later = (page) => page.evaluate(() => {
   }
 });
 
+/** With the reserve game: a second star. */
+const twoStars = (levels) => ({ ...levels, niveles: [...levels.niveles, { ...structuredClone(levels.niveles.at(-1)), titulo: "Otro de reserva" }] });
+
+/** The project of the class: the last levels, with a star. In Python it opens on its own; in Scratch, with the teacher's three clicks. */
+async function star(page, id, app, put) {
+  const { levels } = await host.call("get_page", { page_id: id });
+  const n = levels.niveles.length - 1; // the first star, counting from 1
+  const { titulo, tareas } = levels.niveles[n - 1];
+  const button = (k) => page.locator(`#pasos button:nth-child(${k})`);
+  const isOpen = () => page.waitForFunction((t) => !document.querySelector("#entregar").hidden && !document.querySelector("#entregar").disabled && document.body.textContent.includes(t) && !document.querySelector("#estado")?.textContent, titulo);
+  await button(n).click(app === "scratch" ? { clickCount: 3 } : {});
+  await isOpen();
+  await page.waitForFunction((a) => a !== "scratch" || document.body.classList.contains("juego"), app);
+  check(await page.isHidden("#corregir") && (await button(n + 1).getAttribute("class")).includes("cerrado"), `${app}: the project has no grade, and the reserve is closed`);
+  await put(tareas.at(-1).programa);
+  await page.route("**/api/entrega", (r) => r.fulfill({ json: { error: "ia" } }));
+  await page.click("#entregar");
+  await page.waitForFunction(() => !document.querySelector("#nota").hidden && !document.querySelector("#entregar").disabled);
+  check((await page.textContent("#entregar")) === "He terminado", `${app}: if it isn't sent, it can be sent again`);
+  await page.unroute("**/api/entrega");
+  await page.click("#entregar");
+  await page.waitForFunction(() => document.querySelector("#entregar").textContent === "Enviado");
+  await shot(page, `${app}-estrella`);
+  const sent = (await host.call("list_submissions", { page_id: id })).submissions.filter((s) => s.estrella);
+  check(sent.length === 1 && sent[0].nota === null && sent[0].n === n, `${app}: the finished project is stored without a grade`);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#bajar")]);
+  check(file.suggestedFilename() === `${titulo}.${app === "scratch" ? "sb3" : "py"}` && fs.statSync(await file.path()).size > 200, `${app}: the project can be downloaded`);
+  check(!(await button(n + 1).getAttribute("class")).includes("cerrado"), `${app}: the reserve opens after the first project`);
+  const mine = () => page.evaluate((a) => (a === "scratch" ? JSON.stringify(PRUEBA.mio()) : document.querySelector(".CodeMirror").CodeMirror.getValue()), app);
+  const before = await mine();
+  await page.reload();
+  await isOpen();
+  if (app === "scratch") await page.waitForFunction(() => globalThis.PRUEBA?.lista);
+  check(before.length > 100 && (await mine()) === before, `${app}: the project is still there after reloading`);
+
+  const { page: wall, problems } = await open(`${host.base}/p/${id}/proyector`, { width: 1280, height: 720 });
+  await wall.waitForFunction(() => document.querySelector("h1").textContent && !document.querySelector("#estado")?.textContent);
+  check((await wall.textContent("h1")).includes(titulo), `${app}: the projector starts with the project`);
+  for (const [k, t] of tareas.entries()) {
+    await wall.keyboard.press(k % 2 ? "ArrowRight" : "PageDown");
+    await wall.waitForFunction((x) => document.querySelector("h1").textContent.includes(x), t.texto);
+    await shot(wall, `${app}-proyector-${k + 1}`);
+  }
+  check(await wall.evaluate(() => document.documentElement.scrollWidth <= 1280 && document.documentElement.scrollHeight <= 720), `${app}: each step fits in the projector`);
+  check(!problems.length, `${app}: no errors in the projector ${problems.join(" | ")}`);
+}
+
 async function scratch() {
-  const levels = await host.call("get_levels_example", { app: "scratch" });
+  const levels = twoStars(await host.call("get_levels_example", { app: "scratch" }));
   const { url, page_id: id } = await host.call("publish_page", { title: "El trineo & <b>", app: "scratch", levels });
   const { page, problems } = await open(url);
   await page.waitForFunction(() => globalThis.PRUEBA?.lista);
@@ -92,11 +139,13 @@ async function scratch() {
   await page.waitForFunction(() => PRUEBA.estado().nivel === 2);
   check((await page.getAttribute("#pasos button:nth-child(2)", "aria-label")) === "Nivel 2, saltado, sin nota", "scratch: skipping opens the next level, without a grade");
   await page.unroute("**/api/corrige");
+  await star(page, id, "scratch", async (code) => { await page.evaluate(async (x) => { await PRUEBA.pon(x); PRUEBA.guarda(); }, code); });
   check(!problems.length, `scratch: no errors ${problems.join(" | ")}`);
 }
 
 async function python() {
-  const levels = await host.call("get_levels_example", { app: "python" });
+  const levels = twoStars(await host.call("get_levels_example", { app: "python" }));
+  const graded = levels.niveles.filter((n) => !n.estrella);
   const { url, page_id: id } = await host.call("publish_page", { title: "Python", app: "python", levels });
   const { page, problems } = await open(url);
   await page.waitForFunction(() => document.getElementById("salida2").textContent !== "Cargando…" || !document.getElementById("lienzo2").hidden);
@@ -120,7 +169,7 @@ async function python() {
   await put(`${levels.niveles[0].solucion}\n# ROMPE`);
   await grade("La IA no contesta");
   check(await page.isHidden("#saltar") && (await page.textContent("#corregir")) === "Reintentar", "python: a level already passed is not skipped");
-  for (let i = 0; i < levels.niveles.length; i++) {
+  for (let i = 0; i < graded.length; i++) {
     if (i === 1) {
       await put(`${levels.niveles[1].solucion}\n# ROMPE`);
       await grade("La IA no contesta");
@@ -133,7 +182,7 @@ async function python() {
     }
     await put(`${levels.niveles[i].solucion}\n`);
     await grade("9,5 / 10");
-    if (i < levels.niveles.length - 1) await page.click("#siguiente");
+    if (i < graded.length - 1) await page.click("#siguiente");
   }
   await shot(page, "python");
   await page.waitForFunction(() => document.getElementById("estado").textContent === "");
@@ -141,8 +190,9 @@ async function python() {
   await page.click("#ejecutar");
   await page.waitForFunction(() => /Bucle|parado/.test(document.getElementById("salida").textContent));
   const { submissions } = await host.call("list_submissions", { page_id: id });
-  check(submissions.length === levels.niveles.length + 4 && submissions.filter((s) => s.sin_corregir && s.nota === null && /ROMPE/.test(s.programa)).length === 1 && submissions[0].nota === null && /SyntaxError/.test(submissions[0].frase), "python: every try is stored, also the one that doesn't start");
+  check(submissions.length === graded.length + 4 && submissions.filter((s) => s.sin_corregir && s.nota === null && /ROMPE/.test(s.programa)).length === 1 && submissions[0].nota === null && /SyntaxError/.test(submissions[0].frase), "python: every try is stored, also the one that doesn't start");
   check(!submissions.some((s) => JSON.stringify(s).includes("MODELO")) && !/MODELO/.test(await page.textContent("body")), "python: the model's words are nowhere");
+  await star(page, id, "python", put);
   check(!problems.length, `python: no errors ${problems.join(" | ")}`);
   const phone = await open(url, { width: 390, height: 800 });
   await phone.page.waitForSelector("#corregir");

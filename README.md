@@ -36,6 +36,17 @@ It installs Node 22 if needed, creates the `artifact-host` service and writes `/
 | `test_grader` | Measure how well a model grades (does it point out the mistake?), and how long it takes |
 | `host_status` | See if everything is ready |
 
+## The star level
+
+The last level can be the project of the class, with a star instead of a number (`"estrella": true`; two at most, the second as a reserve). It opens after the level before it, or with three quick clicks on it.
+
+- It has no grade and doesn't use the AI. Each step (`tareas`) has the whole program as it is after that step (`programa`); the last one is the finished project.
+- The project is kept in the browser and can be downloaded (`.sb3` or `.py`). "He terminado" stores it as a submission with `estrella: true`; the last one of each computer counts.
+- In Python the program stays alive: `input()` asks on the page, and `turtle` has timers, keys and clicks. There is no `numpy` or other libraries.
+- `/p/<id>/proyector` shows the steps one by one on a big screen, with what is new highlighted and the program running. Arrows or a presenter remote move it.
+
+`npm run check -- <niveles.js> <folder>` tries every step of a star level on a local host and leaves screenshots of the student's page and the projector (needs Playwright). In Python, `entradas` in a step are the answers for `input()`.
+
 ## Safety
 
 - The AI key stays in the server. The model may have no content filter, so students see only the grade, which tasks fail and fixed sentences; its text is discarded.

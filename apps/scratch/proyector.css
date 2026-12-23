@@ -1,0 +1,22 @@
+.marco{position:relative;width:min(100cqw,100cqh*4/3)}
+#escena{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;touch-action:none}
+#grande{position:absolute;inset:0;margin:auto;width:4.4em;height:4.4em;border-radius:50%;background:#ffffffe8;padding:.9em}
+#otra{position:absolute;right:.5em;top:.5em;background:#ffffffe8;padding:.3em .8em;font-size:.8em}
+#programa{display:flex;flex-wrap:wrap;gap:.8em 2em;align-content:flex-start;align-items:flex-start}
+#programa h3{font-size:.95em;margin:0 0 .4em}
+.pilas{display:flex;flex-wrap:wrap;gap:.8em 1.6em;align-items:flex-start}
+.pila{display:flex;flex-direction:column;align-items:flex-start;padding:.2em .5em .2em .2em}
+.bloque{position:relative;border-radius:.3em;color:#fff;font-weight:600;white-space:nowrap}
+.bloque+.bloque{margin-top:2px}
+.fila{display:flex;align-items:center;gap:.35em;width:max-content;min-width:7em;min-height:2.15em;padding:.3em .7em;background:var(--c);border:1.5px solid var(--d);border-radius:.3em}
+.gorro>.fila{border-radius:1em 1em .3em .3em;padding-top:.45em}
+.dentro{border-left:.75em solid var(--c);padding:2px 0 2px 2px;min-height:1.6em}
+.pata{height:.75em;width:7em;background:var(--c);border:1.5px solid var(--d);border-top:0;border-radius:0 0 .3em .3em}
+.dato,.lista,.bola,.pico{display:inline-flex;align-items:center;gap:.35em;min-height:1.5em;padding:.05em .55em;border-radius:1em}
+.dato{background:#fff;color:#333}.lista{background:var(--d);color:#fff}
+.bola,.pico{background:var(--c);border:1.5px solid var(--d)}
+.pico{border-radius:0;padding:.05em 1em;clip-path:polygon(.7em 0,calc(100% - .7em) 0,100% 50%,calc(100% - .7em) 100%,.7em 100%,0 50%)}.pico.vacio{width:2.6em;background:var(--d)}
+.bandera{width:1.4em;height:1.4em;background:#fff;border-radius:.3em;padding:.15em}
+/* Lo que se añade en este paso. */
+.nuevo>.fila{outline:.2em solid #1d2333;outline-offset:1px;z-index:1;position:relative}
+@media(max-width:800px){.marco{width:100cqw}}

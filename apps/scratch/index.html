@@ -15,19 +15,21 @@
   <div class="desliza">
     <h1 id="nivel"></h1>
     <p id="meta"></p>
-    <h2>Así debe quedar</h2>
+    <h2 id="h-asi">Así debe quedar</h2>
     <div class="escena"><canvas id="escena" width="480" height="360" tabindex="0" aria-label="Ejemplo: así debe quedar"></canvas>
       <button id="grande" type="button" aria-label="Ver el ejemplo"><svg viewBox="0 0 24 24"><path d="M5 2v20" stroke="#2f7d32" stroke-width="2.600" stroke-linecap="round"/><path d="M6 3q5-2.500 8 0t7 0v10q-4 2.500-7 0t-8 0z" fill="#4cbf56" stroke="#2f7d32" stroke-width="1.400"/></svg></button></div>
     <button id="otra" type="button" hidden>Ver el ejemplo otra vez</button>
-    <h2>Qué tienes que hacer <small>pulsa para ver la pista</small></h2>
+    <h2><span id="h-que">Qué tienes que hacer</span> <small>pulsa para ver la pista</small></h2>
     <div id="tareas"></div>
-    <p class="aviso-reg">Corrige una inteligencia artificial y se puede equivocar: si no lo ves claro, avisa al profe. Se guardan tu programa y la nota, sin tu nombre.</p>
+    <p id="aviso-reg" class="aviso-reg"></p>
     <div class="fin"><button id="cero" type="button">Repetir este nivel</button></div>
   </div>
   <div class="pie">
     <div id="nota" role="status" hidden><strong id="palabra"></strong><p id="frase"></p></div>
     <div class="dos"><button id="corregir" type="button" disabled>Corregir</button>
     <button id="saltar" type="button" hidden>Saltar nivel</button>
+    <button id="bajar" type="button" hidden>Descargar</button>
+    <button id="entregar" type="button" hidden>He terminado</button>
     <button id="siguiente" type="button" hidden>Siguiente nivel</button></div>
   </div>
 </aside>
@@ -35,6 +37,7 @@
 <script src="motor.js"></script>
 <script src="dibujos.js"></script>
 <script src="proyecto.js"></script>
+<script src="escena.js"></script>
 <script src="niveles.js"></script>
 <script src="editor.js"></script>
 <script type="module" src="app.js"></script>

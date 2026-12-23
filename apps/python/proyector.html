@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Los pasos del proyecto</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/proyector.css">
+<link rel="stylesheet" href="proyector.css">
+</head>
+<body>
+<header><span id="num"></span><h1 id="titulo"></h1></header>
+<div id="programa"></div>
+<div id="lado">
+  <p id="explica"></p>
+  <div id="muestra"><div class="marco"><canvas id="lienzo" hidden></canvas><pre id="salida"></pre></div></div>
+  <div id="mandos"><button id="ver" type="button">Verlo en marcha</button><button id="parar" type="button" hidden>Parar</button><span id="estado" role="status">Preparando Python…</span></div>
+  <p id="pista"><b>Pista</b><span></span></p>
+  <p id="comprueba"><b>Compruébalo</b><span></span></p>
+</div>
+<footer><div id="juegos" hidden></div><button id="antes" type="button">Anterior</button><nav id="puntos" aria-label="Pasos"></nav><button id="despues" type="button">Siguiente</button><button id="grande-todo" type="button">Pantalla completa</button></footer>
+<script src="lib/codemirror.js"></script>
+<script src="lib/cm-python.js"></script>
+<script src="vivo.js"></script>
+<script src="niveles.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), sitio = { cv: $('lienzo'), pre: $('salida') };
+const { vive, corta, calla } = Python({ avisa: s => { $('estado').textContent = s; } });
+let programa;
+/* El código con colores, línea a línea. */
+function lineas(codigo) {
+  const modo = CodeMirror.getMode({ indentUnit: 4 }, 'python'), estado = CodeMirror.startState(modo);
+  return codigo.trimEnd().split('\n').map(l => {
+    const d = document.createElement('div'), s = new CodeMirror.StringStream(l, 4, { lookAhead() {}, baseToken() {} });
+    if (!l && modo.blankLine) modo.blankLine(estado);
+    while (!s.eol()) { const clase = modo.token(s, estado), t = document.createElement('span'); if (clase) t.className = clase.split(' ').map(c => 'cm-' + c).join(' '); t.textContent = s.current(); d.append(t); s.start = s.pos; }
+    if (!l) d.textContent = ' '; return d;
+  });
+}
+function pinta(donde, antes, ahora) {
+  const texto = ahora.trimEnd().split('\n'), quedan = iguales((antes || '').trimEnd().split('\n'), texto), filas = lineas(ahora), toca = texto.map((l, i) => !quedan.has(i) && l.trim() !== '');
+  filas.forEach((d, i) => { if (toca[i]) d.className = 'nuevo'; });
+  // En un programa largo se esconde lo que queda lejos de lo nuevo.
+  const cerca = i => filas.length <= 20 || toca.slice(Math.max(0, i - 3), i + 4).some(Boolean), pre = document.createElement('pre'); let salto = false;
+  filas.forEach((d, i) => { if (cerca(i)) { salto = false; pre.append(d); } else if (!salto) { salto = true; pre.append(Object.assign(document.createElement('div'), { className: 'salto', textContent: '⋯' })); } });
+  donde.append(pre);
+}
+const parada = () => { $('ver').hidden = false; $('parar').hidden = true; };
+$('ver').onclick = async () => { $('ver').hidden = true; $('parar').hidden = false; const r = await vive(programa, sitio).catch(() => ({})); if (!r.parado) parada(); };
+$('parar').onclick = () => { corta(); parada(); };
+globalThis.VISTA = { pide: nv => nv.pide, pinta, ejemplo: (nv, p) => { calla(); parada(); programa = p; $('lienzo').hidden = true; $('salida').hidden = false; $('salida').textContent = ''; } };
+}
+</script>
+<script src="../comun/proyector.js"></script>
+</body>
+</html>

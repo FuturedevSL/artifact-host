@@ -8,7 +8,7 @@ import { Ai, Queue } from "./ai.js";
 import { APPS } from "./apps.js";
 import { readConfig } from "./config.js";
 import { createMcpHandler } from "./mcp.js";
-import { MAX_FILE_BYTES, PAGE_ID, Store, UserError } from "./store.js";
+import { hasStar, MAX_FILE_BYTES, PAGE_ID, Store, UserError } from "./store.js";
 import { verifyUpload } from "./uploads.js";
 
 const TYPES = {
@@ -94,8 +94,8 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
   }
 
   /* ---------- pages ---------- */
-  function sendApp(res, page) {
-    const html = fs.readFileSync(path.join(APPS[page.app].dir, "index.html"), "utf8")
+  function sendApp(res, page, name = "index.html") {
+    const html = fs.readFileSync(path.join(APPS[page.app].dir, name), "utf8")
       .replace("<head>", `<head>\n<base href="/apps/${page.app}/">`)
       .replace(/<title>[^<]*<\/title>/, () => `<title>${page.title.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</title>`)
       .replace('src="niveles.js"', `src="/p/${page.id}/niveles.js"`);
@@ -105,6 +105,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
   function servePage(req, res, page, rest) {
     if (rest === null) return send(res, 302, TYPES.txt, "", { location: `/p/${page.id}/` });
     if (page.app && rest === "") return sendApp(res, page);
+    if (page.app && rest === "proyector" && hasStar(page)) return sendApp(res, page, "proyector.html");
     if (page.app && rest === "niveles.js") return send(res, 200, TYPES.js, APPS[page.app].data(page), { "cache-control": "no-cache" });
     let file;
     try {
@@ -139,14 +140,27 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     return { ok: true };
   }
 
+  const about = (page, level, body) => ({ pagina: page.id, tipo: page.app, grupo: page.group, clase: page.date, nivel: level.titulo, n: body.n });
+
+  /** The project of the class: nobody grades it, it is only stored. */
+  function handIn(page, body) {
+    const level = page.levels?.niveles[body?.n - 1];
+    if (!level?.estrella) throw "niveles";
+    const app = APPS[page.app];
+    const sent = app.read(body, level);
+    countDevice(body.puesto);
+    store.addSubmission({ ...about(page, level, body), estrella: true, nota: null, ok: null, fallos: [], modelo: "ninguno", ...app.stored(sent, level), intento: sent.intento, seg: sent.seg, puesto: body.puesto });
+    return { ok: true };
+  }
+
   async function grade(page, body) {
     const app = APPS[page.app];
     const level = page.levels?.niveles[body?.n - 1];
-    if (!app || !level) throw "niveles";
+    if (!app || !level || level.estrella) throw "niveles";
     const sent = app.read(body, level);
     countDevice(body.puesto, !sent.error);
     const started = Date.now();
-    const common = { pagina: page.id, tipo: page.app, grupo: page.group, clase: page.date, nivel: level.titulo, n: body.n };
+    const common = about(page, level, body);
     const own = { ...app.stored(sent, level), intento: sent.intento, seg: sent.seg, puesto: body.puesto };
     if (sent.error) {
       store.addSubmission({ ...common, nota: null, ok: false, fallos: [], modelo: "ninguno", ...own });
@@ -191,7 +205,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     let result;
     try {
       const body = await readBody(req, 60_000);
-      result = action === "corrige" ? await grade(page, body) : action === "salta" ? skip(page, body) : submit(page, body);
+      result = action === "corrige" ? await grade(page, body) : action === "salta" ? skip(page, body) : action === "entrega" ? handIn(page, body) : submit(page, body);
     } catch (err) {
       if (typeof err !== "string") console.error(new Date().toISOString(), "request failed:", err.message);
       result = { error: typeof err === "string" ? err : "ia" };
@@ -227,14 +241,14 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS } = {}) {
     if (pathname.startsWith("/upload/") && req.method === "PUT") return upload(req, res, url);
     const [, id, slash, rest] = /^\/p\/([^/]+)(\/(.*))?$/s.exec(pathname) || [];
     const page = id && PAGE_ID.test(id) ? store.page(id) : undefined;
-    const action = /^api\/(corrige|envia|salta)$/.exec(rest || "")?.[1];
+    const action = /^api\/(corrige|envia|salta|entrega)$/.exec(rest || "")?.[1];
     if (page && action && req.method === "POST") return answer(req, res, page, action);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, TYPES.txt, "", { allow: "GET, HEAD" });
     if (page) return servePage(req, res, page, slash ? rest : null);
     // The Scratch editor asks for its chunks at the root.
     const asset = pathname.startsWith("/chunks/") ? `/apps/scratch${pathname}` : pathname;
     const file = path.join(APPS_ROOT, path.normalize(asset).replace(/^\/apps\//, ""));
-    if (asset.startsWith("/apps/") && file.startsWith(APPS_ROOT) && !file.endsWith("index.html")) return sendFile(req, res, file);
+    if (asset.startsWith("/apps/") && file.startsWith(APPS_ROOT) && !file.endsWith(".html")) return sendFile(req, res, file);
     return send(res, 404, TYPES.html, NOT_FOUND);
   }
 

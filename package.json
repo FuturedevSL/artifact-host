@@ -12,7 +12,8 @@
     "start": "node src/server.js",
     "test": "node --test --test-timeout=30000 --test-force-exit \"test/*.test.js\"",
     "samples": "node samples/build-python-results.js",
-    "test:browser": "node test/browser.js"
+    "test:browser": "node test/browser.js",
+    "check": "node test/check-levels.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

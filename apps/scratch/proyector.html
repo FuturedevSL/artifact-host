@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Los pasos del juego</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/proyector.css">
+<link rel="stylesheet" href="proyector.css">
+</head>
+<body>
+<header><span id="num"></span><h1 id="titulo"></h1></header>
+<div id="programa"></div>
+<div id="lado">
+  <p id="explica"></p>
+  <div id="muestra"><div class="marco"><canvas id="escena" width="480" height="360" tabindex="0" aria-label="Así queda"></canvas>
+    <button id="grande" type="button" aria-label="Verlo en marcha"><svg viewBox="0 0 24 24"><path d="M5 2v20" stroke="#2f7d32" stroke-width="2.600" stroke-linecap="round"/><path d="M6 3q5-2.500 8 0t7 0v10q-4 2.500-7 0t-8 0z" fill="#4cbf56" stroke="#2f7d32" stroke-width="1.400"/></svg></button>
+    <button id="otra" type="button" hidden>Otra vez</button></div></div>
+  <p id="pista"><b>Pista</b><span></span></p>
+  <p id="comprueba"><b>Compruébalo</b><span></span></p>
+</div>
+<footer><div id="juegos" hidden></div><button id="antes" type="button">Anterior</button><nav id="puntos" aria-label="Pasos"></nav><button id="despues" type="button">Siguiente</button><button id="grande-todo" type="button">Pantalla completa</button></footer>
+<script src="motor.js"></script>
+<script src="dibujos.js"></script>
+<script src="proyecto.js"></script>
+<script src="escena.js"></script>
+<script src="bloques.js"></script>
+<script src="niveles.js"></script>
+<script>
+{
+const D = globalThis.NIVELES, $ = id => document.getElementById(id);
+const escenario = Escenario($('escena'), { DIB: { ...DIBUJOS, ...(D.dibujos || {}) }, FON: { ...FONDOS, ...(D.fondos || {}) }, grande: $('grande'), otra: $('otra') });
+globalThis.VISTA = { pide: nv => nv.meta, pinta: (s, antes, ahora) => { s.innerHTML = dibujaBloques(antes, ahora); }, ejemplo: (nv, programa) => escenario.pon(nv, programa) };
+}
+</script>
+<script src="../comun/proyector.js"></script>
+</body>
+</html>

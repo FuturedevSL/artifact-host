@@ -236,6 +236,49 @@ describe("collecting submissions", () => {
   });
 });
 
+describe("the star level", () => {
+  const change = (levels, edit) => { const copy = structuredClone(levels); edit(copy.niveles.at(-1), copy.niveles); return copy; };
+
+  test("only the last ones, two at most, and every step has its program", async () => {
+    const publish = (app, levels) => host.call("publish_page", { title: "T", app, levels });
+    const star = scratch.niveles.at(-1);
+    assert.ok(star.estrella && python.niveles.at(-1).estrella);
+    await assert.rejects(publish("scratch", change(scratch, (s, all) => all.unshift(all.pop()))), /estrella/);
+    await assert.rejects(publish("scratch", change(scratch, (s, all) => all.push(star, star))), /estrella/);
+    await assert.rejects(publish("scratch", change(scratch, (s) => { delete s.tareas[0].programa; })), /programa/);
+    await assert.rejects(publish("python", change(python, (s) => { delete s.tareas[1].programa; })), /programa/);
+    assert.ok((await publish("scratch", change(scratch, (s, all) => all.push(star)))).projector_url);
+  });
+
+  test("the projector exists only for pages with a star, and the browser gets the finished project", async () => {
+    for (const [app, levels] of [["scratch", scratch], ["python", python]]) {
+      const made = await host.call("publish_page", { title: "Proyecto", app, levels });
+      assert.equal(made.projector_url, `${made.url}proyector`);
+      const shown = await fetch(made.projector_url);
+      assert.equal(shown.status, 200);
+      assert.match(await shown.text(), /<title>Proyecto<\/title>/);
+      const { niveles } = JSON.parse((await (await fetch(`${made.url}niveles.js`)).text()).replace(/^globalThis\.NIVELES = |;$/g, ""));
+      assert.deepEqual(niveles.at(-1).solucion, levels.niveles.at(-1).tareas.at(-1).programa);
+      const plain = await host.call("publish_page", { title: "T", app, levels: { ...levels, niveles: levels.niveles.filter((n) => !n.estrella) } });
+      assert.equal(plain.projector_url, undefined);
+      assert.equal((await fetch(`${plain.url}proyector`)).status, 404);
+      assert.equal((await fetch(`${host.base}/apps/${app}/proyector.html`)).status, 404);
+    }
+  });
+
+  test("it is stored without a grade, and never goes to the AI", async () => {
+    const { url, page_id: id } = await page();
+    const n = scratch.niveles.length;
+    assert.deepEqual(await host.post(url, "entrega", program("mi juego", { n })), { ok: true });
+    assert.deepEqual(await host.post(url, "entrega", program("x", { n: 1 })), { error: "niveles" });
+    assert.deepEqual(await host.post(url, "entrega", program("x".repeat(12_001), { n })), { error: "peticion" });
+    assert.deepEqual(await host.post(url, "corrige", program("x", { n })), { error: "niveles" });
+    const { submissions } = await host.call("list_submissions", { page_id: id });
+    assert.deepEqual(submissions.map((s) => [s.estrella, s.nota, s.ok, s.programa, s.nivel]), [[true, null, null, "mi juego", scratch.niveles.at(-1).titulo]]);
+    for (const [app, levels] of [["scratch", scratch], ["python", python]]) assert.ok(APPS[app].cases(levels).every((c) => !levels.niveles[c.level].estrella), app);
+  });
+});
+
 test("test_grader measures a model apart", async () => {
   assert.deepEqual((await host.call("test_grader", { action: "models" })).models, ["fake"]);
   let state = await host.call("test_grader", { action: "start", app: "python" });
