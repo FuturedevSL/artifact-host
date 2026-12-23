@@ -14,16 +14,17 @@
   </div>
   <aside><div class="desliza">
     <div class="ficha"><p id="cual"></p><h2 id="nivel"></h2><p id="pide"></p><p id="idea"></p></div>
-    <h3 id="asi">Así debe quedar</h3><div id="muestra"><canvas id="lienzo2" hidden></canvas><pre id="salida2">Cargando…</pre></div>
-    <h3>Pistas</h3><div id="pistas"></div>
-    <h3>Tiene que cumplir</h3><ul id="tareas"></ul></div>
+    <h3 id="asi">Así debe quedar</h3><button id="ver" hidden>Verlo en marcha</button><div id="muestra"><canvas id="lienzo2" hidden></canvas><pre id="salida2">Cargando…</pre></div>
+    <h3 id="h-pistas">Pistas</h3><div id="pistas"></div>
+    <h3 id="h-tareas">Tiene que cumplir</h3><ul id="tareas"></ul></div>
     <div class="pie"><div id="nota" hidden role="status"><strong></strong><p></p></div>
-      <div class="dos"><button id="corregir">Corregir</button><button id="saltar" hidden>Saltar nivel</button><button id="siguiente" hidden>Siguiente nivel</button></div>
-      <small>Corrige una inteligencia artificial y se puede equivocar: si no lo ves claro, avisa al profe. Se guardan tu código y tu nota. No escribas tu nombre ni datos personales.</small></div>
+      <div class="dos"><button id="corregir">Corregir</button><button id="saltar" hidden>Saltar nivel</button><button id="bajar" hidden>Descargar</button><button id="entregar" hidden>He terminado</button><button id="siguiente" hidden>Siguiente nivel</button></div>
+      <small id="aviso-ia"></small></div>
   </aside>
 </main>
 <div id="aviso" hidden><div><p></p><button id="no">No</button><button id="si">Sí</button></div></div>
 <script src="lib/codemirror.js"></script><script src="lib/cm-python.js"></script><script src="lib/matchbrackets.js"></script><script src="lib/closebrackets.js"></script>
 <script src="niveles.js"></script>
+<script src="vivo.js"></script>
 <script src="app.js"></script>
 </body></html>

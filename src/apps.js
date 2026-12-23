@@ -22,6 +22,9 @@ const passes = (levels) => levels.tareas.map(() => "true o false").join(", ");
 function checkCommon(levels, check) {
   if (!text(levels?.titulo, 120)) throw new UserError("levels.titulo is required (up to 120 characters)");
   if (!Array.isArray(levels.niveles) || levels.niveles.length < 1 || levels.niveles.length > 10) throw new UserError("levels.niveles must have 1 to 10 levels");
+  // The star levels are the project of the class: the last ones, without a grade.
+  const stars = levels.niveles.filter((level) => level?.estrella).length;
+  if (stars > 2 || levels.niveles.slice(0, levels.niveles.length - stars).some((level) => level?.estrella)) throw new UserError('Only the last levels, two at most, can have "estrella"');
   levels.niveles.forEach((level, i) => {
     const wrong = !text(level?.titulo, 80) ? "titulo"
       : !Array.isArray(level.tareas) || level.tareas.length < 1 || level.tareas.length > 10 || !level.tareas.every((t) => text(t?.texto, 120)) ? "tareas"
@@ -30,6 +33,11 @@ function checkCommon(levels, check) {
   });
 }
 
+/** Each step of a star level carries the whole program as it is after that step: the last one is the finished project. */
+const finished = (level) => (level.estrella ? { ...level, solucion: level.tareas.at(-1).programa } : level);
+const browserData = (page, hidden) => `globalThis.NIVELES = ${JSON.stringify({ ...page.levels, niveles: page.levels.niveles.map(finished), id: page.id }, (key, value) => (hidden.includes(key) ? undefined : value))};`;
+const programs = (levels, cases) => levels.niveles.flatMap((level, i) => (level.estrella ? [] : cases(level, i)));
+
 const attempt = (body) => ({ intento: integer(body.intento, 1, 99), seg: integer(body.seg, 0, 36_000) });
 
 const scratch = {
@@ -37,12 +45,13 @@ const scratch = {
   check: (levels) => checkCommon(levels, (level) =>
     !text(level.meta, 200) ? "meta"
       : !Array.isArray(level.objetos) || !level.objetos.length ? "objetos"
-        : !level.solucion || typeof level.solucion !== "object" ? "solucion"
-          : !level.tareas.every((t) => text(t.pista, 200)) ? "tareas[].pista" : ""),
+        : !level.tareas.every((t) => text(t.pista, 200)) ? "tareas[].pista"
+          : level.estrella ? (level.tareas.every((t) => t.programa && typeof t.programa === "object" && !Array.isArray(t.programa)) ? "" : "tareas[].programa")
+            : !level.solucion || typeof level.solucion !== "object" ? "solucion" : ""),
   // The checks written as functions and the wrong samples are for whoever writes the levels.
-  data: (page) => `globalThis.NIVELES = ${JSON.stringify({ ...page.levels, id: page.id }, (key, value) => (key === "malos" || key === "prueba" ? undefined : value))};`,
-  read(body) {
-    need(text(body.programa, 5000) && typeof body.sueltos === "string" && body.sueltos.length <= 1000);
+  data: (page) => browserData(page, ["malos", "prueba"]),
+  read(body, level) {
+    need(text(body.programa, level.estrella ? 12_000 : 5000) && typeof body.sueltos === "string" && body.sueltos.length <= 1000);
     return { programa: body.programa, sueltos: body.sueltos, ...attempt(body) };
   },
   stored: (sent) => ({ programa: sent.programa + (sent.sueltos ? `\nBloques sueltos:\n${sent.sueltos}` : "") }),
@@ -82,7 +91,7 @@ ${sent.sueltos ? `Bloques sueltos, que no se ejecutan:\n${fence(sent.sueltos)}` 
   doubt: () => "",
   finish: (verdict) => verdict,
   /** What test_grader sends to the AI: programs that must pass and programs that must not. */
-  cases: (levels) => levels.niveles.flatMap((level, i) => {
+  cases: (levels) => programs(levels, (level, i) => {
     const say = (program) => ({ programa: enPalabras(program), sueltos: "" });
     const all = (own) => ({ ...Object.fromEntries(level.objetos.filter((o) => o.codigo).map((o) => [o.nombre, o.codigo])), ...level.inicial, ...own });
     return [
@@ -100,16 +109,18 @@ const python = {
   dir: path.join(APPS_DIR, "python"),
   check: (levels) => checkCommon(levels, (level) =>
     !text(level.pide, 300) ? "pide"
-      : !text(level.idea, 300) ? "idea"
-        : typeof level.inicial !== "string" ? "inicial"
-          : !text(level.solucion, 6000) ? "solucion"
-            : !(level.min > 0 && level.min <= 60) ? "min"
+      : typeof level.inicial !== "string" ? "inicial"
+        : !(level.min > 0 && level.min <= 60) ? "min"
+          : level.estrella ? (level.tareas.every((t) => text(t.pista, 200) && text(t.programa, 12_000)) ? "" : "tareas[].pista or tareas[].programa")
+            : !text(level.idea, 300) ? "idea"
+              : !text(level.solucion, 6000) ? "solucion"
               : !Array.isArray(level.pistas) || !level.pistas.every((p) => text(p, 200)) ? "pistas"
                 : !level.tareas.every((t) => text(t.prueba, 4000)) ? "tareas[].prueba" : ""),
-  data: (page) => `globalThis.NIVELES = ${JSON.stringify({ ...page.levels, id: page.id }, (key, value) => (key === "malos" ? undefined : value))};`,
+  data: (page) => browserData(page, ["malos"]),
   read(body, level) {
-    need(text(body.programa, 6000));
+    need(text(body.programa, level.estrella ? 12_000 : 6000));
     const sent = { programa: body.programa, ...attempt(body) };
+    if (level.estrella) return sent;
     // It doesn't even start: the browser already explained why. It is stored, but there is nothing to grade.
     if (body.error !== undefined) {
       need(text(body.error, 400));
@@ -168,7 +179,7 @@ ${fence(sent.comprobaciones.map((c, i) => `${i + 1}: ${c.ok ? "sí" : `no${c.det
     const nota = verdict.nota > 5 ? Math.max(5.5, half) : half;
     return { ...verdict, nota: verdict.tareas.every(Boolean) ? nota : Math.min(8.5, nota) };
   },
-  cases: (levels, results = {}) => levels.niveles.flatMap((level, i) => {
+  cases: (levels, results = {}) => programs(levels, (level, i) => {
     // Python only runs in the browser. What the samples produce is stored; for other levels the AI judges from the code alone.
     const say = (programa) => ({ programa, ...(results[resultKey(level, programa)] ?? { produce: "(sin datos)", comprobaciones: [] }) });
     return [

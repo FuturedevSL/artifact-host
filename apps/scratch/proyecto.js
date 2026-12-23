@@ -100,5 +100,5 @@ function enPalabras(programas, limpia = (op, t) => t) {
   const cadena = (l, s) => l.flatMap(b => { const c = b.slice(1).filter(esCadena); return [s + uno(b), ...c.flatMap((x, i) => [...(i ? [s + 'si no'] : []), ...(x.length ? cadena(x, s + '    ') : [s + '    (nada dentro)'])])]; });
   return Object.entries(programas).filter(([, p]) => p?.length).map(([o, ps]) => `Objeto ${o}:\n` + ps.map(p => cadena(p, '  ').join('\n')).join('\n\n')).join('\n') || '(ningún bloque)';
 }
-raiz.Proyecto = { aProyecto, deVM, enPalabras, SONIDOS };
+raiz.Proyecto = { aProyecto, deVM, enPalabras, wav, SONIDOS, NOMBRES, VALOR, esCadena };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -1,0 +1,29 @@
+@font-face{font-family:Lexend;src:url(../scratch/lexend.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--ink:#1d2333;--m:#6a43b8;--gris:#eef0f7}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1.45fr) minmax(320px,1fr);background:#fff;color:var(--ink);font:clamp(18px,1.55vw,30px)/1.35 Lexend,"Trebuchet MS",sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;color:inherit}
+:is(button,canvas,input):focus-visible{outline:4px solid #ffb300;outline-offset:2px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:.7em;padding:.7em 1.1em .5em}
+#num{flex:none;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--m);color:#fff;font-weight:700;font-size:1.5em}
+.portada #num{background:#ffc21a;color:#3d2c00}
+h1{font-size:2em;line-height:1.1;margin:0;font-weight:700}
+#programa{overflow:auto;margin:0 0 0 20px;background:var(--gris);border-radius:20px;padding:16px 20px;scrollbar-gutter:auto}
+#lado{display:flex;flex-direction:column;gap:.6em;padding:0 1.1em;overflow:hidden}
+#lado p{flex:none;margin:0}
+#explica{font-size:1.12em;font-weight:500}
+#pista,#comprueba{border-radius:14px;padding:.5em .8em}
+#pista{background:#fff3cc}#comprueba{background:#dcf5e1}
+#pista b,#comprueba b{display:block;font-size:.78em}
+.portada #programa{display:none}.portada{grid-template-columns:minmax(0,1fr)}
+.portada #explica{text-align:center}
+/* El ejemplo ocupa lo que sobra. */
+#muestra{flex:1 1 0;min-height:0;container-type:size;display:grid;place-items:start center}
+footer{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.5em;padding:.5em 1.1em .6em;font-size:.85em}
+footer button{min-height:2.5em;background:var(--gris)}
+#puntos,#juegos{display:flex;gap:.35em}#puntos button{width:2.5em;font-weight:600}
+footer button[aria-current]{background:var(--m);color:#fff}
+#juegos{margin-right:auto}#juegos button,#grande-todo{padding:0 .9em}#grande-todo{margin-left:auto}
+#antes,#despues{background:var(--m);color:#fff;padding:0 1.1em;font-weight:600}#antes:disabled,#despues:disabled{background:#d9d6e2;color:#8a86a0;cursor:default}
+@media(max-width:800px){html,body{height:auto}body{display:block}#lado{overflow:visible}#muestra{container-type:inline-size;min-height:260px}#programa{margin:0 16px 12px}footer{flex-wrap:wrap;position:sticky;bottom:0;background:#fff}#grande-todo,#juegos{margin:0}}

@@ -5,7 +5,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#e5f0ff}
 #editor{position:absolute;inset:0 var(--lado) 0 0;overflow:auto;transition:none}
 body.cerrada{--lado:0px}
 /* Fuera lo que aquí no funciona o distrae: biblioteca de dibujos (viene de la web de Scratch), extensiones, tutoriales y depurar. */
-#editor [class*="action-menu_menu-container"],#editor [class*="extension-button-container"],#editor .tutorials-button,#editor .tutorials-button~*,#editor [class*="menu-bar_divider"],#editor [class*="menu-bar_account-info-group"]{display:none!important}
+body:not(.juego) #editor [class*="action-menu_menu-container"],#editor [class*="action-menu_more-buttons"] [aria-label="Sorpresa"],#editor [class*="action-menu_more-buttons_"]>:nth-child(n+4),#editor [class*="extension-button-container"],#editor .tutorials-button,#editor .tutorials-button~*,#editor [class*="menu-bar_divider"],#editor [class*="menu-bar_account-info-group"]{display:none!important}
 #carga{position:fixed;inset:0 var(--lado) 0 0;display:grid;place-items:center;background:#e5f0ff;font:600 22px var(--letra);color:#575e75;z-index:600}
 #clases{display:grid;gap:12px;text-align:center}
 #clases button{min-height:60px;padding:0 40px;border:0;border-radius:12px;background:var(--m);color:#fff;font:600 22px var(--letra);cursor:pointer}
@@ -70,3 +70,13 @@ summary b{display:block;font-size:13px}
 @media(max-width:1100px){#editor,#carga{right:0}}
 @media(max-width:400px){#capa{width:calc(100vw - 40px)}body:not(.cerrada){--lado:calc(100vw - 40px)}}
 .aviso-reg{font-size:13px;color:#565c74;margin:14px 0 4px}
+/* El juego de la clase: el nivel de la estrella. */
+#pasos button.estrella{background:none!important;color:#ffd95c!important;box-shadow:none}
+#pasos .astro{width:38px;height:38px;filter:drop-shadow(0 1px 1px #0006)}
+.numero{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e6dcf8;color:#4b1c8c;font-weight:700}
+#pasos button.estrella.cerrado .astro{fill-opacity:.15;color:#ffffffb0}
+#pasos button.estrella[aria-current] .astro{stroke:#fff;filter:drop-shadow(0 0 3px #fff)}
+#pasos button.estrella.hecho::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:17px;color:#3d2c00}
+#pasos.muchos button{width:41px;height:41px}
+#bajar{background:#e6dcf8;color:#4b1c8c!important}#bajar:hover{background:#d6c6f3}
+.juego .dos{flex-wrap:wrap}.juego .dos button{flex:1 1 40%;min-height:46px}.juego #siguiente{order:-1;flex-basis:100%}

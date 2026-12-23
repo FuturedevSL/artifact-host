@@ -1,4 +1,9 @@
 /* Niveles de ejemplo. «malos» son programas para medir al corrector: los que llevan aprueba: true son otras vías válidas. */
+const TRINEO = [[['event_whenkeypressed', 'right arrow'], ['motion_changexby', 15]], [['event_whenkeypressed', 'left arrow'], ['motion_changexby', -15]]];
+const ARRIBA = [['motion_sety', 150], ['motion_setx', ['operator_random', -200, 200]]];
+const EMPIEZA = [['event_whenflagclicked'], ['data_setvariableto', 'puntos', 0], ['data_setvariableto', 'velocidad', -5], ['motion_sety', 150]];
+const CAE = ['motion_changeyby', ['data_variable', 'velocidad']];
+const ATRAPA = ['control_if', ['sensing_touchingobject', 'Trineo'], [['data_changevariableby', 'puntos', 1], ['data_changevariableby', 'velocidad', -0.5], ...ARRIBA]];
 globalThis.NIVELES = {
   id: '2026-12-23-1730',
   titulo: 'El trineo de regalos',
@@ -104,6 +109,30 @@ globalThis.NIVELES = {
           prueba: { dur: 4.2, guion: [{ t: 4, bandera: true }], pasa: r => +r.en(3.9).vars.puntos >= 1 && +r.vars.puntos === 0 } },
         { texto: 'El regalo sigue volviendo arriba', pista: 'No quites los bloques que ya estaban.', puntos: 1,
           prueba: { dur: 4, pasa: r => r.saltos('Regalo', 'y', 100) >= 1 } }
+      ]
+    },
+    {
+      estrella: true,
+      titulo: 'El trineo de regalos',
+      meta: 'Atrapa todos los regalos que puedas. ¡Cada vez caen más rápido!',
+      fondo: 'noche',
+      variables: ['puntos', 'velocidad'],
+      objetos: [
+        { nombre: 'Trineo', dibujo: 'trineo', x: 0, y: -120, caja: [100, 50], programa: true },
+        { nombre: 'Regalo', dibujo: 'regalo', x: 0, y: 150, caja: [42, 44], programa: true }
+      ],
+      // Cada paso lleva el programa entero tal como queda al acabarlo. El último es el juego terminado.
+      tareas: [
+        { texto: 'Mueve el trineo', explica: 'Con las flechas, el trineo va a los lados.', pista: 'Para ir a la izquierda, el número es negativo.', comprueba: 'Llega a los dos bordes.',
+          programa: { Trineo: TRINEO } },
+        { texto: '¡Atrapa el regalo!', explica: 'El regalo cae. Si toca el trineo, sale otra vez arriba, en otro sitio.', pista: 'El «si» va dentro del «por siempre».', comprueba: 'Atrapa tres regalos seguidos.',
+          programa: { Trineo: TRINEO, Regalo: [[['event_whenflagclicked'], ['motion_sety', 150], ['control_forever', [['motion_changeyby', -5], ['control_if', ['sensing_touchingobject', 'Trineo'], ARRIBA]]]]] } },
+        { texto: 'Cuenta los puntos', explica: 'Cada regalo atrapado vale 1 punto. Al empezar, 0.', pista: 'El cero, debajo de la bandera. El 1, dentro del «si».', comprueba: 'Pulsa la bandera otra vez: los puntos vuelven a 0.',
+          programa: { Trineo: TRINEO, Regalo: [[['event_whenflagclicked'], ['data_setvariableto', 'puntos', 0], ['motion_sety', 150], ['control_forever', [['motion_changeyby', -5], ['control_if', ['sensing_touchingobject', 'Trineo'], [['data_changevariableby', 'puntos', 1], ...ARRIBA]]]]]] } },
+        { texto: 'Cada vez más rápido', explica: 'La velocidad se guarda en una variable. Con cada regalo, cae más deprisa.', pista: 'Baja, así que es negativa. De -5 a -5.5 va más rápido.', comprueba: 'Mira «velocidad» en la pantalla: cambia con cada regalo.',
+          programa: { Trineo: TRINEO, Regalo: [[...EMPIEZA, ['control_forever', [CAE, ATRAPA]]]] } },
+        { texto: 'Extra: ¡que no se escape!', explica: 'Si un regalo llega al suelo, se acaba el juego.', pista: 'Son dos «si» separados, uno debajo del otro.', comprueba: '¿Quién hace más puntos, tú o el profe?',
+          programa: { Trineo: TRINEO, Regalo: [[...EMPIEZA, ['control_forever', [CAE, ATRAPA, ['control_if', ['operator_lt', ['motion_yposition'], -150], [['looks_sayforsecs', '¡Fin!', 2], ['control_stop', 'all']]]]]]] } }
       ]
     }
   ]

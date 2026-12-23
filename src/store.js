@@ -31,6 +31,9 @@ function writeAtomic(file, content) {
   fs.renameSync(temporary, file);
 }
 
+/** The steps of a star level are shown on the projector, at the page's address plus "proyector". */
+export const hasStar = (page) => Boolean(page.levels?.niveles.some((level) => level.estrella));
+
 export class Store {
   constructor(dir, retentionDays) {
     this.dir = path.resolve(dir);

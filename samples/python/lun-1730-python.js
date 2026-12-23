@@ -165,5 +165,135 @@ print(len(a.productos), a.valor_total())
       { texto: 'meter guarda el producto', puntos: 4, prueba: `b = Almacen()\nb.meter(Producto('x', 2, 3))\nassert len(b.productos) == 1, 'la lista sigue vacía'` },
       { texto: 'valor_total suma todos', puntos: 4, prueba: `b = Almacen()\nb.meter(Producto('x', 2, 3))\nb.meter(Producto('y', 10, 1))\nx = b.valor_total()\nassert x == 16, 'tiene que dar 16 y da %r' % x` },
       { texto: 'Dos almacenes no se mezclan', puntos: 2, prueba: `b, c = Almacen(), Almacen()\nb.meter(Producto('x', 2, 3))\nassert len(b.productos) == 1 and len(c.productos) == 0 and c.valor_total() == 0` }],
-    malos: [] }
+    malos: [] },
+  { estrella: true, titulo: 'La caja de la tienda', min: 45, pide: 'Haz el programa de una tienda: enseña lo que hay, vende y lleva la cuenta de la caja.',
+    inicial: `class Producto:
+    def __init__(self, nombre, precio, cantidad):
+        self.nombre = nombre
+        self.precio = precio
+        self.cantidad = cantidad
+
+almacen = [
+    Producto("tornillo", 0.5, 40),
+    Producto("martillo", 12, 3),
+]
+`,
+    // Cada paso lleva el programa entero tal como queda al acabarlo. El último es el proyecto terminado.
+    tareas: [
+      { texto: 'Enseña lo que hay', explica: 'Una función recorre el almacén y escribe una línea por producto.', pista: 'for p in almacen: y dentro, un print con p.nombre.', comprueba: 'Salen los dos productos.',
+        programa: `class Producto:
+    def __init__(self, nombre, precio, cantidad):
+        self.nombre = nombre
+        self.precio = precio
+        self.cantidad = cantidad
+
+almacen = [
+    Producto("tornillo", 0.5, 40),
+    Producto("martillo", 12, 3),
+]
+
+def ver():
+    for p in almacen:
+        print(p.nombre, p.precio, "euros, quedan", p.cantidad)
+
+ver()
+` },
+      { texto: 'Un menú que se repite', explica: 'El programa pregunta qué quieres hacer hasta que eliges salir.', pista: 'while True se repite siempre; break lo corta.', comprueba: 'El 1 enseña la lista y el 3 acaba.',
+        programa: `class Producto:
+    def __init__(self, nombre, precio, cantidad):
+        self.nombre = nombre
+        self.precio = precio
+        self.cantidad = cantidad
+
+almacen = [
+    Producto("tornillo", 0.5, 40),
+    Producto("martillo", 12, 3),
+]
+
+def ver():
+    for p in almacen:
+        print(p.nombre, p.precio, "euros, quedan", p.cantidad)
+
+while True:
+    print("1 ver  2 vender  3 salir")
+    opcion = input("¿Qué quieres hacer? ")
+    if opcion == "1":
+        ver()
+    elif opcion == "3":
+        break
+` },
+      { texto: 'Vender', explica: 'Al vender, baja la cantidad y se cobra. Si no hay bastantes, se cobra 0.', pista: 'Lo que llega de input es texto: usa int().', comprueba: 'Vende 2 martillos y mira la lista: queda 1.',
+        programa: `class Producto:
+    def __init__(self, nombre, precio, cantidad):
+        self.nombre = nombre
+        self.precio = precio
+        self.cantidad = cantidad
+
+almacen = [
+    Producto("tornillo", 0.5, 40),
+    Producto("martillo", 12, 3),
+]
+
+def ver():
+    for p in almacen:
+        print(p.nombre, p.precio, "euros, quedan", p.cantidad)
+
+def vender(nombre, cuantos):
+    for p in almacen:
+        if p.nombre == nombre and p.cantidad >= cuantos:
+            p.cantidad -= cuantos
+            return p.precio * cuantos
+    return 0
+
+while True:
+    print("1 ver  2 vender  3 salir")
+    opcion = input("¿Qué quieres hacer? ")
+    if opcion == "1":
+        ver()
+    elif opcion == "2":
+        nombre = input("¿Qué vendes? ")
+        cuantos = int(input("¿Cuántos? "))
+        cobrado = vender(nombre, cuantos)
+        print("Cobras", cobrado)
+    elif opcion == "3":
+        break
+` },
+      { texto: 'La caja', explica: 'Una variable guarda todo lo que se ha cobrado.', pista: 'caja = 0 va antes del while, o empezaría de cero cada vez.', comprueba: 'Haz dos ventas: la caja suma las dos.',
+        programa: `class Producto:
+    def __init__(self, nombre, precio, cantidad):
+        self.nombre = nombre
+        self.precio = precio
+        self.cantidad = cantidad
+
+almacen = [
+    Producto("tornillo", 0.5, 40),
+    Producto("martillo", 12, 3),
+]
+
+def ver():
+    for p in almacen:
+        print(p.nombre, p.precio, "euros, quedan", p.cantidad)
+
+def vender(nombre, cuantos):
+    for p in almacen:
+        if p.nombre == nombre and p.cantidad >= cuantos:
+            p.cantidad -= cuantos
+            return p.precio * cuantos
+    return 0
+
+caja = 0
+while True:
+    print("1 ver  2 vender  3 salir")
+    opcion = input("¿Qué quieres hacer? ")
+    if opcion == "1":
+        ver()
+    elif opcion == "2":
+        nombre = input("¿Qué vendes? ")
+        cuantos = int(input("¿Cuántos? "))
+        cobrado = vender(nombre, cuantos)
+        caja += cobrado
+        print("Cobras", cobrado, "y en la caja hay", caja)
+    elif opcion == "3":
+        break
+` } ] }
   ] };

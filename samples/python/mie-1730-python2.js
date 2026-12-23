@@ -200,5 +200,179 @@ for n in range(12):
       { texto: 'Se ven 3 colores o más', puntos: 2, prueba: `assert len(dib.colores) >= 3, 'faltan colores'` },
       { texto: 'Usas una función tuya más de una vez', puntos: 3, prueba: `import ast\na = ast.parse(codigo)\nfs = {n.name for n in ast.walk(a) if isinstance(n, ast.FunctionDef)}\nll = [n for n in ast.walk(a) if isinstance(n, ast.Call) and getattr(n.func, 'id', '') in fs]\nassert fs and (len(ll) > 1 or (ll and usa('For', 'While'))), 'llama a tu función varias veces'` },
       { texto: 'Algo sale al azar', puntos: 2, prueba: `assert 'random.' in codigo or 'randint(' in codigo or 'choice(' in codigo` }],
-    malos: [] }
+    malos: [] },
+  { estrella: true, titulo: 'El bicho que esquiva', min: 45, pide: 'Haz un juego: tu bicho se mueve con las flechas y esquiva lo que cae.',
+    inicial: `from turtle import *
+import random
+
+tracer(0)
+hideturtle()
+penup()
+bgcolor("midnightblue")
+
+yo = {"x": 0, "y": -180}
+`,
+    // Cada paso lleva el programa entero tal como queda al acabarlo. El último es el proyecto terminado.
+    tareas: [
+      { texto: 'Dibuja tu bicho', explica: 'Una función lo dibuja en su sitio. Hazlo lo más raro que puedas.', pista: 'goto lleva la tinta a un punto y dot pinta una bola.', comprueba: 'Se ve abajo, en el centro.',
+        programa: `from turtle import *
+import random
+
+tracer(0)
+hideturtle()
+penup()
+bgcolor("midnightblue")
+
+yo = {"x": 0, "y": -180}
+
+def bicho():
+    goto(yo["x"], yo["y"])
+    dot(50, "hotpink")
+    goto(yo["x"], yo["y"] + 5)
+    dot(24, "white")
+    dot(10, "black")
+
+bicho()
+update()
+` },
+      { texto: 'Muévelo con las flechas', explica: 'Cada flecha cambia su x. Se borra y se pinta otra vez muchas veces por segundo.', pista: 'ontimer vuelve a llamar a pinta pasados 40 milisegundos.', comprueba: 'Va a los dos lados sin dejar rastro.',
+        programa: `from turtle import *
+import random
+
+tracer(0)
+hideturtle()
+penup()
+bgcolor("midnightblue")
+
+yo = {"x": 0, "y": -180}
+
+def bicho():
+    goto(yo["x"], yo["y"])
+    dot(50, "hotpink")
+    goto(yo["x"], yo["y"] + 5)
+    dot(24, "white")
+    dot(10, "black")
+
+def izquierda():
+    yo["x"] -= 20
+
+def derecha():
+    yo["x"] += 20
+
+onkeypress(izquierda, "Left")
+onkeypress(derecha, "Right")
+listen()
+
+def pinta():
+    clear()
+    bicho()
+    update()
+    ontimer(pinta, 40)
+
+pinta()
+` },
+      { texto: 'Que caigan cosas', explica: 'Una lista guarda dónde está cada bola. Bajan, y al salir por abajo vuelven arriba.', pista: 'Todo va dentro de pinta, antes de update.', comprueba: 'Caen sin parar.',
+        programa: `from turtle import *
+import random
+
+tracer(0)
+hideturtle()
+penup()
+bgcolor("midnightblue")
+
+yo = {"x": 0, "y": -180}
+
+bolas = []
+for i in range(6):
+    bolas.append({"x": random.randint(-230, 230), "y": random.randint(250, 700)})
+
+def bicho():
+    goto(yo["x"], yo["y"])
+    dot(50, "hotpink")
+    goto(yo["x"], yo["y"] + 5)
+    dot(24, "white")
+    dot(10, "black")
+
+def izquierda():
+    yo["x"] -= 20
+
+def derecha():
+    yo["x"] += 20
+
+onkeypress(izquierda, "Left")
+onkeypress(derecha, "Right")
+listen()
+
+def pinta():
+    clear()
+    bicho()
+    for b in bolas:
+        b["y"] -= 6
+        if b["y"] < -250:
+            b["y"] = 250
+            b["x"] = random.randint(-230, 230)
+        goto(b["x"], b["y"])
+        dot(30, "lime")
+    update()
+    ontimer(pinta, 40)
+
+pinta()
+` },
+      { texto: 'Puntos y choque', explica: 'Cada momento que aguantas suma un punto. Si te toca una bola, se acaba.', pista: 'return sale de pinta: ya no se vuelve a llamar.', comprueba: '¿Quién aguanta más, tú o el profe?',
+        programa: `from turtle import *
+import random
+
+tracer(0)
+hideturtle()
+penup()
+bgcolor("midnightblue")
+
+yo = {"x": 0, "y": -180}
+puntos = {"n": 0}
+
+bolas = []
+for i in range(6):
+    bolas.append({"x": random.randint(-230, 230), "y": random.randint(250, 700)})
+
+def bicho():
+    goto(yo["x"], yo["y"])
+    dot(50, "hotpink")
+    goto(yo["x"], yo["y"] + 5)
+    dot(24, "white")
+    dot(10, "black")
+
+def izquierda():
+    yo["x"] -= 20
+
+def derecha():
+    yo["x"] += 20
+
+onkeypress(izquierda, "Left")
+onkeypress(derecha, "Right")
+listen()
+
+def pinta():
+    clear()
+    bicho()
+    for b in bolas:
+        b["y"] -= 6
+        if b["y"] < -250:
+            b["y"] = 250
+            b["x"] = random.randint(-230, 230)
+        goto(b["x"], b["y"])
+        dot(30, "lime")
+    puntos["n"] += 1
+    goto(0, 200)
+    color("white")
+    write(puntos["n"], align="center", font=("Arial", 24, "bold"))
+    for b in bolas:
+        if abs(b["x"] - yo["x"]) < 38 and abs(b["y"] - yo["y"]) < 38:
+            write("¡PLOF!", align="center", font=("Arial", 60, "bold"))
+            update()
+            return
+    update()
+    ontimer(pinta, 40)
+
+pinta()
+` } ] }
   ] };
