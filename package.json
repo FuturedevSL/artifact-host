@@ -1,6 +1,6 @@
 {
   "name": "artifact-host",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Self-hosted pages for a classroom, published over MCP, with AI grading",
   "license": "AGPL-3.0-only",
