@@ -38,6 +38,10 @@ It installs Node 22 if needed, creates the `artifact-host` service and writes `/
 | `test_grader` | Measure how well a model grades (does it point out the mistake?), and how long it takes |
 | `host_status` | See if everything is ready |
 
+## Shared answers
+
+`publish_page` takes `shared_answers: true` for a page of your own whose works are for everybody, like joining the creatures of the whole class in one world. The page can then read what it was sent today at `api/envios`. Whoever has the link can read it too, so never use it for anything personal. Other pages answer 404.
+
 ## Pages delete themselves
 
 A page is deleted 48 hours (`PAGE_HOURS`) after the day of its class ends, in the school's time zone. The host looks every hour. `publish_page` takes `last_day` for a page used on more days, or `"never"` for one used for weeks; every page shows when it `expires`.

@@ -194,6 +194,33 @@ describe("students", () => {
   });
 });
 
+describe("shared answers", () => {
+  const files = [{ path: "index.html", text: "x" }];
+  test("a page reads what it was sent only if it asks for it", async () => {
+    const one = await host.call("publish_page", { title: "Uno", files, shared_answers: true });
+    const other = await host.call("publish_page", { title: "Otro", files });
+    await host.post(one.url, "envia", { datos: { mob: "a" } });
+    await host.post(other.url, "envia", { datos: { mob: "b" } });
+    const { envios } = await (await fetch(`${one.url}api/envios`)).json();
+    assert.deepEqual(envios.map((e) => e.datos), [{ mob: "a" }]);
+    assert.match(envios[0].puesto, /^[0-9a-f]{8}$/);
+    assert.notEqual(envios[0].puesto, "00000001");
+    assert.equal((await fetch(`${other.url}api/envios`)).status, 404);
+  });
+
+  test("it stays when the page is updated, and can be turned off", async () => {
+    const { url, page_id: id } = await host.call("publish_page", { title: "Uno", files, shared_answers: true });
+    await host.call("publish_page", { page_id: id, title: "Dos" });
+    assert.equal((await fetch(`${url}api/envios`)).status, 200);
+    await host.call("publish_page", { page_id: id, shared_answers: false });
+    assert.equal((await fetch(`${url}api/envios`)).status, 404);
+  });
+
+  test("not for a page of levels", async () => {
+    await assert.rejects(page({ shared_answers: true }), /only goes with your own page/);
+  });
+});
+
 describe("collecting submissions", () => {
   test("reads them in parts, deletes only the ones named, and never reuses an id", async () => {
     const { url, page_id: id } = await page();
