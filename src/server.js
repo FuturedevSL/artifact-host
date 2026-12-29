@@ -37,7 +37,7 @@ const NO_EDITOR = message("No está", "Este editor no está, o todavía se está
 export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS, editors: editorOptions } = {}) {
   const store = new Store(config.dataDir, config);
   const ai = new Ai(config.ai);
-  const today = () => new Date().toLocaleDateString("sv", { timeZone: config.timeZone });
+  const today = (date = new Date()) => date.toLocaleDateString("sv", { timeZone: config.timeZone });
   const queue = new Queue({ parallel: config.parallel, perDay: config.gradesPerDay, today });
   const editors = new Editors(config.dataDir, editorOptions);
   editors.start();
@@ -213,6 +213,14 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS, editors: edito
     return { ok: true };
   }
 
+  /** What a page with "shared_answers" received today, for the page itself: whoever has its link can read it. The device goes scrambled, so nobody can send in its place. */
+  function shared(page) {
+    const envios = store.submissions
+      .filter((s) => s.pagina === page.id && s.tipo === "pagina" && today(new Date(s.ts)) === today())
+      .map(({ id, puesto, datos, ts }) => ({ id, puesto: digest(`${config.token} ${page.id} ${puesto}`).toString("hex").slice(0, 8), datos, ts }));
+    return { envios };
+  }
+
   /** One of the page's own questions to the AI. What the student writes is not stored, and only answers of a fixed list come back. */
   async function askAi(page, body) {
     const request = Object.hasOwn(page.ai_requests ?? {}, body?.pedido) && page.ai_requests[body.pedido];
@@ -270,6 +278,7 @@ export function createHost(config, { gradeWaitMs = GRADE_WAIT_MS, editors: edito
     const action = /^api\/(corrige|envia|salta|entrega|ia)$/.exec(rest || "")?.[1];
     if (page && action && req.method === "POST") return answer(req, res, page, action);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, TYPES.txt, "", { allow: "GET, HEAD" });
+    if (page?.shared_answers && rest === "api/envios") return send(res, 200, TYPES.json, JSON.stringify(shared(page)), { "cache-control": "no-store" });
     if (page) return servePage(req, res, page, slash ? rest : null);
     if (pathname.startsWith("/editor/")) return serveEditor(req, res, pathname.slice(8), url.search);
     // The Scratch editor asks for its chunks at the root.

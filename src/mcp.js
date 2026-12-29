@@ -11,6 +11,7 @@ const instructions = (config) => `Publishes web pages for a teacher's classes. S
 - app "scratch" or "python": a page of graded levels. Send only "levels"; the editor and the grading are already here. The last level can be the project of the class ("estrella": true): it has no grade, and its steps are shown one by one on the projector, at projector_url.
 - without app: your own page. Send "files", with an index.html. Pages load nothing from other sites (no CDNs, no web fonts), so include everything.
 - Your own page can store answers: POST to "api/envia" (relative URL) {"puesto": "<8 hex digits, random, kept in localStorage>", "datos": <any JSON up to 10 KB>}. It gets {"ok": true} or {"error": "espera" | "limite" | "peticion"}.
+- With shared_answers: true, your own page can also read the answers of today: GET "api/envios" gets {"envios": [{"id", "puesto" (scrambled), "datos", "ts"}]}, oldest first. Anyone with the link can read them: only for works to share, never for anything personal.
 - Your own page can ask the AI: define the questions in "ai_requests" and POST to "api/ia" {"puesto", "pedido": "<name>", "campos": {"<gap>": "<text>"}}. It gets {"veces", "respuestas": [{"texto", "veces"}], "otras"} or {"error": "espera" | "limite" | "ocupado" | "ia" | "peticion" | "cerrado"}. The AI has no content filter, so its own text is never sent: only answers of a fixed list, and how many times each came up.
 - A page deletes itself ${config.pageHours} hours after the day of its class ends ("expires"). If it is used on more days, say the last one in last_day; if it is used for many weeks, last_day "never". Its submissions are not lost: they stay until they are collected.
 - Students are children: never put names or other personal data in a page, and never ask for them.
@@ -43,12 +44,13 @@ export function createMcpHandler({ config, store, ai, queue, today, editors }) {
     return file.text ?? Buffer.from(file.base64, "base64");
   };
 
-  function publish({ page_id: id, title, app, levels, files = [], remove = [], group, date, last_day: lastDay, ai_requests: requests }) {
+  function publish({ page_id: id, title, app, levels, files = [], remove = [], group, date, last_day: lastDay, ai_requests: requests, shared_answers: sharedAnswers }) {
     const old = id === undefined ? undefined : store.requirePage(id);
     if (!old && !title) throw new UserError("A new page needs a title");
     if (old && app && app !== old.app) throw new UserError("The app of a page can't change: create another page");
     const kind = old ? old.app : app;
     if (requests && kind) throw new UserError('"ai_requests" only goes with your own page');
+    if (sharedAnswers && kind) throw new UserError('"shared_answers" only goes with your own page');
     if (requests) checkRequests(requests);
     if (levels !== undefined && !kind) throw new UserError('"levels" only goes with an app');
     if (kind && !levels && !old) throw new UserError(`A ${kind} page needs "levels"`);
@@ -62,6 +64,7 @@ export function createMcpHandler({ config, store, ai, queue, today, editors }) {
       id: old?.id ?? newPageId(), app: kind, created: old?.created ?? now, updated: now,
       title: title ?? old.title, group: group ?? old?.group ?? "", date: date ?? old?.date ?? today(),
       ...(requests ?? old?.ai_requests ? { ai_requests: requests ?? old.ai_requests } : {}),
+      ...(sharedAnswers ?? old?.shared_answers ? { shared_answers: true } : {}),
       ...(lastDay ?? old?.lastDay ? { lastDay: lastDay ?? old.lastDay } : {}),
       ...(levels ?? old?.levels ? { levels: levels ?? old.levels } : {}),
     };
@@ -127,6 +130,7 @@ export function createMcpHandler({ config, store, ai, queue, today, editors }) {
       files: z.array(fileSchema).max(100).optional().describe("Files to add or replace. In an app, they are extra files to download, at the page's address plus their path"),
       remove: z.array(z.string()).max(100).optional().describe("Paths of files to delete"),
       ai_requests: z.record(z.string(), requestSchema).optional().describe("For your own page: the questions it can ask the AI, by name. Replaces all the ones it had; {} removes them"),
+      shared_answers: z.boolean().optional().describe("For your own page: it can read what was sent to it today, at api/envios. Whoever has the link can too"),
       group: z.string().regex(/^[a-z0-9-]{1,40}$/).optional().describe("Class group, like mie-1730-scratch. No names of people"),
       date: z.iso.date().optional().describe("Day of the class. Default: today"),
       last_day: z.union([z.iso.date(), z.literal("never")]).optional().describe(`Last day the page is used, if it is not the day of the class: it is deleted ${config.pageHours} hours after that day ends. "never": it stays until delete_page`),
